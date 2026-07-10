@@ -1,0 +1,90 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-image-search-system"
+version = "0.1.0"
+description = "AI Image Recognition & Retrieval System — FastAPI + pgvector + ResNet/YOLO"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "AI Image Search Team"}]
+
+dependencies = [
+    # ---------- Web Framework ----------
+    "fastapi>=0.111,<1",
+    "uvicorn[standard]>=0.30,<1",
+
+    # ---------- Computer Vision ----------
+    "opencv-python>=4.9,<5",
+    "scikit-image>=0.23,<1",
+
+    # ---------- Deep Learning ----------
+    "torch>=2.2,<3",
+    "torchvision>=0.17,<1",
+    "ultralytics>=8.1,<9",       # YOLOv8
+
+    # ---------- Database ----------
+    "psycopg2-binary>=2.9,<3",
+    "pgvector>=0.2.5,<1",
+
+    # ---------- Data & Validation ----------
+    "pydantic>=2.7,<3",
+    "pydantic-settings>=2.3,<3",
+
+    # ---------- Utilities ----------
+    "python-multipart>=0.0.9",   # FastAPI file uploads
+    "numpy>=1.26,<3",
+    "Pillow>=10.3,<12",
+    "sqlalchemy>=2.0,<3",
+    "alembic>=1.13,<2",
+    "httpx>=0.27,<1",            # async test client
+    "python-dotenv>=1.0,<2",
+    "slowapi>=0.1,<1",           # rate limiting
+    "certifi>=2024",             # SSL certificate bundle (macOS fix)
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.2,<9",
+    "pytest-asyncio>=0.23,<1",
+    "pytest-cov>=5.0,<6",
+    "ruff>=0.4,<1",
+    "mypy>=1.10,<2",
+    "pre-commit>=3.7,<4",
+]
+
+[tool.setuptools.packages.find]
+include = ["backend*", "core*", "config*"]
+
+# ---------- Ruff ----------
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+src = ["backend", "core", "config", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP", "B", "SIM"]
+ignore = []
+
+[tool.ruff.lint.per-file-ignores]
+# FastAPI uses File(...)/Form(...) as defaults (B008 is intentional pattern)
+"backend/main.py" = ["B008"]
+# Scripts need sys.path manipulation before imports (E402 is necessary)
+"scripts/*.py" = ["E402"]
+
+# ---------- pytest ----------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+pythonpath = ["."]
+markers = [
+    "yolo: tests requiring YOLO model download (deselect with '-m \"not yolo\"')",
+]
+
+# ---------- mypy ----------
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true

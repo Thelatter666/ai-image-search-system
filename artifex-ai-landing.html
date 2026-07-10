@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArtifexAI — Generative Art Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-deep: #09090B;
+    --bg-base: #121214;
+    --bg-elevated: #18181B;
+    --bg-card: #1C1C1F;
+    --bg-card-hover: #222227;
+    --text-primary: #FAFAFA;
+    --text-secondary: #A1A1AA;
+    --text-muted: #71717A;
+    --border: rgba(255,255,255,0.06);
+    --border-visible: rgba(255,255,255,0.10);
+    --accent-pink: #EC4899;
+    --accent-violet: #8B5CF6;
+    --accent-cyan: #06B6D4;
+    --accent-amber: #F59E0B;
+    --accent-emerald: #10B981;
+    --glow-pink: rgba(236,72,153,0.25);
+    --glow-violet: rgba(139,92,246,0.25);
+    --glow-cyan: rgba(6,182,212,0.20);
+    --radius-sm: 8px;
+    --radius-md: 14px;
+    --radius-lg: 20px;
+    --radius-xl: 28px;
+    --easing: cubic-bezier(0.16, 1, 0.3, 1);
+    --font: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; background: var(--bg-deep); color: var(--text-primary); font-family: var(--font); font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  body { background: var(--bg-deep); overflow-x: hidden; }
+
+  /* ── Nav ── */
+  .nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; padding: 16px 32px; display: flex; align-items: center; justify-content: space-between; backdrop-filter: blur(20px) saturate(180%); background: rgba(9,9,11,0.75); border-bottom: 1px solid var(--border); transition: background 0.3s var(--easing); }
+  .nav-logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.25rem; letter-spacing: -0.02em; text-decoration: none; color: var(--text-primary); }
+  .nav-logo span { color: var(--accent-violet); }
+  .nav-links { display: flex; gap: 32px; align-items: center; list-style: none; }
+  .nav-links a { color: var(--text-secondary); text-decoration: none; font-size: 0.875rem; font-weight: 500; transition: color 0.2s; }
+  .nav-links a:hover { color: var(--text-primary); }
+  .nav-cta { display: inline-flex; align-items: center; gap: 6px; padding: 10px 20px; border-radius: 999px; background: var(--accent-violet); color: #fff; font-size: 0.875rem; font-weight: 600; text-decoration: none; transition: box-shadow 0.3s, transform 0.2s; }
+  .nav-cta:hover { box-shadow: 0 0 28px var(--glow-violet); transform: translateY(-1px); }
+
+  /* ── Hero ── */
+  .hero { position: relative; min-height: 100vh; display: flex; align-items: center; padding: 120px 32px 80px; overflow: hidden; }
+  .hero-bg { position: absolute; inset: 0; z-index: 0; }
+  .hero-bg canvas { display: block; width: 100%; height: 100%; }
+  .hero-overlay { position: absolute; inset: 0; background: radial-gradient(ellipse 80% 60% at 50% 40%, transparent 0%, var(--bg-deep) 85%); z-index: 1; }
+  .hero-content { position: relative; z-index: 2; max-width: 800px; margin: 0 auto; text-align: center; }
+  .hero-badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--border-visible); background: rgba(255,255,255,0.04); font-size: 0.8rem; font-weight: 500; color: var(--text-secondary); margin-bottom: 28px; }
+  .hero-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-emerald); box-shadow: 0 0 8px var(--accent-emerald); animation: pulse-dot 2s ease-in-out infinite; }
+  @keyframes pulse-dot { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+  .hero h1 { font-size: clamp(2.8rem, 6vw, 5rem); font-weight: 800; line-height: 1.08; letter-spacing: -0.03em; margin-bottom: 20px; }
+  .hero h1 .gradient { background: linear-gradient(135deg, var(--accent-violet) 0%, var(--accent-pink) 50%, var(--accent-cyan) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .hero p { font-size: 1.15rem; color: var(--text-secondary); max-width: 540px; margin: 0 auto 36px; line-height: 1.7; }
+  .hero-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 14px 28px; border-radius: 999px; font-weight: 600; font-size: 0.95rem; font-family: var(--font); cursor: pointer; border: none; text-decoration: none; transition: all 0.25s var(--easing); }
+  .btn-primary { background: var(--accent-violet); color: #fff; }
+  .btn-primary:hover { box-shadow: 0 0 32px var(--glow-violet); transform: translateY(-2px); }
+  .btn-secondary { background: rgba(255,255,255,0.06); color: var(--text-primary); border: 1px solid var(--border-visible); }
+  .btn-secondary:hover { background: rgba(255,255,255,0.10); border-color: rgba(255,255,255,0.18); }
+
+  /* ── Section shared ── */
+  section { padding: 100px 32px; }
+  .section-label { display: inline-block; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-violet); margin-bottom: 12px; }
+  .section-title { font-size: clamp(2rem, 4vw, 3rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 16px; }
+  .section-sub { color: var(--text-secondary); font-size: 1.05rem; max-width: 560px; }
+  .container { max-width: 1200px; margin: 0 auto; }
+
+  /* ── Style Gallery (Bento Grid) ── */
+  .gallery { background: var(--bg-base); }
+  .gallery-header { text-align: center; margin-bottom: 56px; }
+  .gallery-header .section-sub { margin: 0 auto; }
+  .bento-grid { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 200px; gap: 16px; }
+  .bento-card { position: relative; border-radius: var(--radius-lg); overflow: hidden; cursor: pointer; border: 1px solid var(--border); background: var(--bg-card); transition: border-color 0.3s, box-shadow 0.3s, transform 0.3s var(--easing); }
+  .bento-card:hover { border-color: rgba(255,255,255,0.15); transform: translateY(-3px); }
+  .bento-card canvas { width: 100%; height: 100%; display: block; }
+  .bento-card .label { position: absolute; bottom: 0; left: 0; right: 0; padding: 14px 18px; background: linear-gradient(transparent, rgba(0,0,0,0.8)); font-size: 0.9rem; font-weight: 600; color: #fff; letter-spacing: -0.01em; }
+  .bento-card.span-2-col { grid-column: span 2; }
+  .bento-card.span-2-row { grid-row: span 2; }
+  .bento-glow-pink:hover { box-shadow: 0 0 40px var(--glow-pink); }
+  .bento-glow-violet:hover { box-shadow: 0 0 40px var(--glow-violet); }
+  .bento-glow-cyan:hover { box-shadow: 0 0 40px var(--glow-cyan); }
+
+  /* ── Creator Tools ── */
+  .tools { background: var(--bg-deep); }
+  .tools-header { text-align: center; margin-bottom: 56px; }
+  .tools-header .section-sub { margin: 0 auto; }
+  .tools-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .tool-card { padding: 32px 28px; border-radius: var(--radius-lg); background: var(--bg-card); border: 1px solid var(--border); transition: background 0.3s, border-color 0.3s, transform 0.3s var(--easing); }
+  .tool-card:hover { background: var(--bg-card-hover); border-color: var(--border-visible); transform: translateY(-4px); }
+  .tool-icon { width: 48px; height: 48px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; margin-bottom: 20px; font-size: 1.4rem; }
+  .tool-icon.pink { background: rgba(236,72,153,0.12); color: var(--accent-pink); }
+  .tool-icon.violet { background: rgba(139,92,246,0.12); color: var(--accent-violet); }
+  .tool-icon.cyan { background: rgba(6,182,212,0.12); color: var(--accent-cyan); }
+  .tool-card h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 8px; letter-spacing: -0.01em; }
+  .tool-card p { font-size: 0.9rem; color: var(--text-muted); line-height: 1.65; }
+
+  /* ── Minting Flow ── */
+  .mint { background: var(--bg-base); }
+  .mint-header { text-align: center; margin-bottom: 56px; }
+  .mint-header .section-sub { margin: 0 auto; }
+  .flow-steps { display: flex; gap: 0; position: relative; }
+  .flow-steps::before { content: ''; position: absolute; top: 44px; left: 8%; right: 8%; height: 2px; background: var(--border-visible); z-index: 0; }
+  .flow-step { flex: 1; text-align: center; position: relative; z-index: 1; padding: 0 12px; }
+  .flow-num { width: 88px; height: 88px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 700; border: 2px solid var(--border-visible); background: var(--bg-card); position: relative; transition: border-color 0.3s, box-shadow 0.3s; }
+  .flow-step:nth-child(1) .flow-num { color: var(--accent-pink); }
+  .flow-step:nth-child(2) .flow-num { color: var(--accent-violet); }
+  .flow-step:nth-child(3) .flow-num { color: var(--accent-cyan); }
+  .flow-step:nth-child(4) .flow-num { color: var(--accent-amber); }
+  .flow-step:hover .flow-num { border-color: currentColor; }
+  .flow-step:nth-child(1):hover .flow-num { box-shadow: 0 0 30px var(--glow-pink); }
+  .flow-step:nth-child(2):hover .flow-num { box-shadow: 0 0 30px var(--glow-violet); }
+  .flow-step:nth-child(3):hover .flow-num { box-shadow: 0 0 30px var(--glow-cyan); }
+  .flow-step:nth-child(4):hover .flow-num { box-shadow: 0 0 30px rgba(245,158,11,0.25); }
+  .flow-step h4 { font-size: 1rem; font-weight: 600; margin-bottom: 6px; }
+  .flow-step p { font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; }
+
+  /* ── CTA Banner ── */
+  .cta-banner { text-align: center; padding: 100px 32px; background: radial-gradient(ellipse 60% 60% at 50% 50%, rgba(139,92,246,0.08) 0%, transparent 70%); }
+  .cta-banner h2 { font-size: clamp(2rem, 4vw, 3rem); font-weight: 700; letter-spacing: -0.02em; margin-bottom: 14px; }
+  .cta-banner p { color: var(--text-secondary); margin-bottom: 28px; font-size: 1.05rem; }
+
+  /* ── Footer ── */
+  footer { border-top: 1px solid var(--border); padding: 40px 32px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; color: var(--text-muted); font-size: 0.85rem; }
+  footer a { color: var(--text-secondary); text-decoration: none; transition: color 0.2s; }
+  footer a:hover { color: var(--text-primary); }
+  .footer-links { display: flex; gap: 24px; }
+
+  /* ── Responsive ── */
+  @media (max-width: 1024px) {
+    .bento-grid { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 180px; }
+    .tools-grid { grid-template-columns: repeat(2, 1fr); }
+    .flow-steps { flex-wrap: wrap; gap: 32px; }
+    .flow-steps::before { display: none; }
+    .flow-step { flex: 0 0 50%; }
+  }
+  @media (max-width: 640px) {
+    .nav { padding: 12px 16px; }
+    .nav-links { display: none; }
+    section { padding: 64px 16px; }
+    .hero { padding: 100px 16px 60px; }
+    .hero h1 { font-size: 2.2rem; }
+    .bento-grid { grid-template-columns: 1fr; grid-auto-rows: 160px; }
+    .bento-card.span-2-col, .bento-card.span-2-row { grid-column: span 1; grid-row: span 1; }
+    .tools-grid { grid-template-columns: 1fr; }
+    .flow-steps { flex-direction: column; }
+    .flow-step { flex: 1; }
+    .cta-banner { padding: 64px 16px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav class="nav">
+  <a href="#" class="nav-logo">⚡ Artifex<span>AI</span></a>
+  <ul class="nav-links">
+    <li><a href="#gallery">Gallery</a></li>
+    <li><a href="#tools">Tools</a></li>
+    <li><a href="#mint">Mint</a></li>
+    <li><a href="#mint" class="nav-cta">Start Creating →</a></li>
+  </ul>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-bg"><canvas id="hero-canvas"></canvas></div>
+  <div class="hero-overlay"></div>
+  <div class="hero-content">
+    <div class="hero-badge"><span class="dot"></span> AI Generation v3.2 — Now Live</div>
+    <h1>Create Art That <span class="gradient">Evolves</span></h1>
+    <p>Generate unique, high-resolution artwork from text prompts. Style-transfer across 50+ models, mint directly to chain, and build your on-chain portfolio.</p>
+    <div class="hero-actions">
+      <a href="#" class="btn btn-primary">🎨 Try the Generator</a>
+      <a href="#gallery" class="btn btn-secondary">Explore Gallery</a>
+    </div>
+  </div>
+</section>
+
+<!-- Style Gallery -->
+<section class="gallery" id="gallery">
+  <div class="container">
+    <div class="gallery-header">
+      <span class="section-label">Style Gallery</span>
+      <h2 class="section-title">Every aesthetic, one platform</h2>
+      <p class="section-sub">From pixel art to photorealistic renders — browse styles generated by our community.</p>
+    </div>
+    <div class="bento-grid">
+      <div class="bento-card span-2-col bento-glow-violet"><canvas id="gc1"></canvas><span class="label">Cyberpunk Noir</span></div>
+      <div class="bento-card span-2-row bento-glow-pink"><canvas id="gc2"></canvas><span class="label">Organic Fluids</span></div>
+      <div class="bento-card bento-glow-cyan"><canvas id="gc3"></canvas><span class="label">Geometric</span></div>
+      <div class="bento-card bento-glow-violet"><canvas id="gc4"></canvas><span class="label">Glitch Pop</span></div>
+      <div class="bento-card bento-glow-pink"><canvas id="gc5"></canvas><span class="label">Ethereal Mist</span></div>
+      <div class="bento-card bento-glow-cyan"><canvas id="gc6"></canvas><span class="label">Voxel Dreams</span></div>
+      <div class="bento-card span-2-col bento-glow-amber"><canvas id="gc7"></canvas><span class="label">Data Sculpture</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- Creator Tools -->
+<section class="tools" id="tools">
+  <div class="container">
+    <div class="tools-header">
+      <span class="section-label">Creator Studio</span>
+      <h2 class="section-title">Instruments for the next generation</h2>
+      <p class="section-sub">Professional-grade tools engineered for generative artists.</p>
+    </div>
+    <div class="tools-grid">
+      <div class="tool-card">
+        <div class="tool-icon violet">⟐</div>
+        <h3>Prompt Canvas</h3>
+        <p>Multi-modal prompting with seed control, negative prompts, and real-time preview at 1024×1024 native resolution.</p>
+      </div>
+      <div class="tool-card">
+        <div class="tool-icon pink">◈</div>
+        <h3>Style Forge</h3>
+        <p>Train custom LoRAs in under 4 minutes. Blend up to 5 style embeddings simultaneously with live weight sliders.</p>
+      </div>
+      <div class="tool-card">
+        <div class="tool-icon cyan">◫</div>
+        <h3>On-Chain Mint</h3>
+        <p>One-click minting to Ethereum, Solana, or Tezos. Batch-generate collections with rarity traits and layered provenance.</p>
+      </div>
+      <div class="tool-card">
+        <div class="tool-icon violet">◬</div>
+        <h3>Iteration Engine</h3>
+        <p>Evolve your outputs — each generation feeds the next. Branch, compare, and merge variations in a visual tree.</p>
+      </div>
+      <div class="tool-card">
+        <div class="tool-icon pink">◮</div>
+        <h3>Reactive Canvas</h3>
+        <p>Connect MIDI, audio, or live video as generative inputs. Create art that responds to real-world signals in real time.</p>
+      </div>
+      <div class="tool-card">
+        <div class="tool-icon cyan">⬡</div>
+        <h3>Collaborative Packs</h3>
+        <p>Publish style packs for the community. Earn royalties every time your LoRA or preset is used in a generation.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Minting Flow -->
+<section class="mint" id="mint">
+  <div class="container">
+    <div class="mint-header">
+      <span class="section-label">How It Works</span>
+      <h2 class="section-title">From prompt to token in 4 steps</h2>
+      <p class="section-sub">Our streamlined pipeline gets your art on-chain in under 90 seconds.</p>
+    </div>
+    <div class="flow-steps">
+      <div class="flow-step">
+        <div class="flow-num">01</div>
+        <h4>Prompt & Generate</h4>
+        <p>Describe your vision or upload a reference image. Our models produce 8 variations in parallel.</p>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">02</div>
+        <h4>Refine & Curate</h4>
+        <p>Upscale, inpaint, remix. Use the iteration tree to find the strongest composition.</p>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">03</div>
+        <h4>Mint to Chain</h4>
+        <p>Choose your chain, set royalties, attach unlockable content. One signature — done.</p>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">04</div>
+        <h4>Share & Earn</h4>
+        <p>Your work lands in your gallery with a shareable link. Collectors can bid, buy, or stake.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-banner">
+  <h2>Ready to build your generative collection?</h2>
+  <p>Join 80,000+ artists already creating on ArtifexAI.</p>
+  <a href="#" class="btn btn-primary" style="font-size:1rem; padding:16px 36px;">🚀 Start Creating Free</a>
+</section>
+
+<footer>
+  <span>© 2026 ArtifexAI. Built for generative artists.</span>
+  <div class="footer-links">
+    <a href="#">Docs</a><a href="#">API</a><a href="#">Discord</a><a href="#">Twitter</a>
+  </div>
+</footer>
+
+<!-- ── Generative Canvas Scripts ── -->
+<script>
+// ── Hero canvas: flowing particle field ──
+(function() {
+  const c = document.getElementById('hero-canvas');
+  const ctx = c.getContext('2d');
+  let W, H, particles;
+  const PARTICLE_COUNT = 140;
+
+  function resize() {
+    const r = c.parentElement.getBoundingClientRect();
+    W = c.width = r.width;
+    H = c.height = r.height;
+  }
+
+  class Particle {
+    constructor() { this.reset(); this.y = Math.random() * H; }
+    reset() {
+      this.x = Math.random() * W;
+      this.y = -20;
+      this.size = Math.random() * 2.2 + 0.6;
+      this.speedY = Math.random() * 0.7 + 0.25;
+      this.speedX = (Math.random() - 0.5) * 0.5;
+      this.opacity = Math.random() * 0.55 + 0.15;
+      this.hue = ['#EC4899','#8B5CF6','#06B6D4','#F59E0B'][Math.floor(Math.random()*4)];
+    }
+    update() {
+      this.y += this.speedY;
+      this.x += this.speedX + Math.sin(this.y * 0.008) * 0.4;
+      if (this.y > H + 20) this.reset();
+      if (this.x < -20) this.x = W + 20;
+      if (this.x > W + 20) this.x = -20;
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI*2);
+      ctx.fillStyle = this.hue;
+      ctx.globalAlpha = this.opacity;
+      ctx.fill();
+    }
+  }
+
+  function init() { resize(); particles = Array.from({length: PARTICLE_COUNT}, () => new Particle()); }
+  function loop() {
+    ctx.clearRect(0, 0, W, H);
+    particles.forEach(p => { p.update(); p.draw(); });
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('resize', resize);
+  init(); loop();
+})();
+
+// ── Gallery canvases: distinct generative styles ──
+const galleryCanvases = [
+  { id: 'gc1', fn: cyberpunkNoir },
+  { id: 'gc2', fn: organicFluids },
+  { id: 'gc3', fn: geometric },
+  { id: 'gc4', fn: glitchPop },
+  { id: 'gc5', fn: etherealMist },
+  { id: 'gc6', fn: voxelDreams },
+  { id: 'gc7', fn: dataSculpture },
+];
+
+function setupGalleryCanvas(id, drawFn) {
+  const c = document.getElementById(id);
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  let W, H, frame = 0;
+  function resize() {
+    const r = c.parentElement.getBoundingClientRect();
+    W = c.width = r.width;
+    H = c.height = r.height;
+  }
+  resize();
+  function loop() {
+    ctx.clearRect(0, 0, W, H);
+    drawFn(ctx, W, H, frame++);
+    requestAnimationFrame(loop);
+  }
+  new ResizeObserver(resize).observe(c.parentElement);
+  loop();
+}
+
+// 1. Cyberpunk Noir — vertical scanlines + neon streaks
+function cyberpunkNoir(ctx, W, H, t) {
+  ctx.fillStyle = '#0a0a0f'; ctx.fillRect(0, 0, W, H);
+  for (let y = 0; y < H; y += 3) {
+    ctx.fillStyle = `rgba(0,0,0,${0.25 + Math.sin(y * 0.3 + t * 0.02) * 0.1})`;
+    ctx.fillRect(0, y, W, 1);
+  }
+  for (let i = 0; i < 8; i++) {
+    const x = (Math.sin(t * 0.015 + i * 1.7) * 0.4 + 0.5) * W;
+    ctx.strokeStyle = i % 3 === 0 ? '#EC4899' : '#06B6D4';
+    ctx.globalAlpha = 0.5 + Math.sin(t * 0.04 + i) * 0.3;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + (Math.sin(t*0.02+i)*60), H); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+// 2. Organic Fluids — flowing metaball-like blobs
+function organicFluids(ctx, W, H, t) {
+  ctx.fillStyle = '#0d0d12'; ctx.fillRect(0, 0, W, H);
+  const blobs = [
+    { x: W*0.35 + Math.cos(t*0.012)*W*0.18, y: H*0.4 + Math.sin(t*0.015)*H*0.12, r: W*0.22, c: '#EC4899' },
+    { x: W*0.65 + Math.sin(t*0.013)*W*0.18, y: H*0.55 + Math.cos(t*0.011)*H*0.12, r: W*0.18, c: '#8B5CF6' },
+    { x: W*0.5 + Math.cos(t*0.016)*W*0.1, y: H*0.25 + Math.sin(t*0.014)*H*0.08, r: W*0.14, c: '#06B6D4' },
+  ];
+  blobs.forEach(b => {
+    const grad = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+    grad.addColorStop(0, b.c);
+    grad.addColorStop(0.5, b.c + '66');
+    grad.addColorStop(1, 'transparent');
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+  });
+}
+
+// 3. Geometric — rotating triangles and lines
+function geometric(ctx, W, H, t) {
+  ctx.fillStyle = '#111118'; ctx.fillRect(0, 0, W, H);
+  const cx = W/2, cy = H/2, ang = t * 0.008;
+  ctx.strokeStyle = '#8B5CF6'; ctx.lineWidth = 1;
+  for (let i = 0; i < 6; i++) {
+    const r = (i+1) * W * 0.1, a = ang + i * Math.PI/3;
+    ctx.beginPath();
+    for (let j = 0; j < 4; j++) {
+      const aa = a + j * Math.PI/1.5;
+      const px = cx + Math.cos(aa)*r, py = cy + Math.sin(aa)*r;
+      j===0 ? ctx.moveTo(px,py) : ctx.lineTo(px,py);
+    }
+    ctx.closePath(); ctx.stroke();
+    ctx.globalAlpha = 0.3 + Math.sin(t*0.03 + i)*0.2;
+  }
+  ctx.globalAlpha = 1;
+}
+
+// 4. Glitch Pop — offset RGB rectangles
+function glitchPop(ctx, W, H, t) {
+  ctx.fillStyle = '#0e0e14'; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 12; i++) {
+    const y = (i * H/12 + (Math.sin(t*0.05 + i*2.3) * 4)) % H;
+    const h = 2 + Math.random() * 6;
+    const shift = Math.sin(t * 0.04 + i) * 8;
+    ctx.fillStyle = '#EC4899'; ctx.globalAlpha = 0.5; ctx.fillRect(10 + shift, y, 40, h);
+    ctx.fillStyle = '#06B6D4'; ctx.globalAlpha = 0.5; ctx.fillRect(14 - shift, y, 40, h);
+    ctx.fillStyle = '#8B5CF6'; ctx.globalAlpha = 0.4; ctx.fillRect(18, y + 1, 40, h);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// 5. Ethereal Mist — soft overlapping clouds
+function etherealMist(ctx, W, H, t) {
+  ctx.fillStyle = '#0c0c14'; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 5; i++) {
+    const x = W*0.5 + Math.cos(t*0.006 + i*1.3)*W*0.35;
+    const y = H*0.5 + Math.sin(t*0.008 + i*1.7)*H*0.25;
+    const grad = ctx.createRadialGradient(x, y, 0, x, y, W*0.28);
+    grad.addColorStop(0, 'rgba(139,92,246,0.12)');
+    grad.addColorStop(0.6, 'rgba(236,72,153,0.04)');
+    grad.addColorStop(1, 'transparent');
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+  }
+}
+
+// 6. Voxel Dreams — grid of pulsing squares
+function voxelDreams(ctx, W, H, t) {
+  ctx.fillStyle = '#101018'; ctx.fillRect(0, 0, W, H);
+  const size = 14, gap = 2, cols = Math.floor(W/(size+gap)), rows = Math.floor(H/(size+gap));
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const pulse = Math.sin(t*0.03 + r*0.4 + c*0.3) * 0.5 + 0.5;
+      const hue = `hsl(${260 + pulse*30}, 70%, ${30 + pulse*35}%)`;
+      ctx.fillStyle = hue;
+      ctx.globalAlpha = 0.25 + pulse * 0.55;
+      ctx.fillRect(c*(size+gap), r*(size+gap), size, size);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+// 7. Data Sculpture — flowing terrain/height map
+function dataSculpture(ctx, W, H, t) {
+  ctx.fillStyle = '#0a0a12'; ctx.fillRect(0, 0, W, H);
+  const step = 5;
+  for (let x = 0; x < W; x += step) {
+    const h = Math.sin(x*0.015 + t*0.02)*20 + Math.sin(x*0.04 + t*0.025)*12 + H*0.4;
+    const hue = `hsl(${50 + Math.sin(x*0.03)*20}, 80%, ${40 + Math.sin(x*0.02)*15}%)`;
+    ctx.strokeStyle = hue;
+    ctx.globalAlpha = 0.7;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x, h); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+// Kick off all gallery canvases
+galleryCanvases.forEach(g => setupGalleryCanvas(g.id, g.fn));
+</script>
+
+</body>
+</html>

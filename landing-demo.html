@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 图像搜索 — 智能视觉识别与向量检索系统</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ═══════════════════════════════════════════════════════════════════
+     Design Tokens
+     ═══════════════════════════════════════════════════════════════════ */
+  :root {
+    --bg-deep: #06060d;
+    --bg-base: #0a0a14;
+    --bg-elevated: #0f0f1d;
+    --bg-card: #131326;
+    --bg-card-hover: #1a1a33;
+    --surface: #131326;
+    --surface-hover: #1a1a33;
+    --surface-elevated: #1e1e3a;
+    --text-primary: #FAFAFA;
+    --text: #e2e8f0;
+    --text-secondary: #A1A1AA;
+    --text-muted: #71717A;
+    --border-subtle: rgba(255,255,255,0.05);
+    --border: rgba(255,255,255,0.08);
+    --border-visible: rgba(255,255,255,0.10);
+    --border-active: rgba(139,92,246,0.4);
+    --accent-violet: #8B5CF6;
+    --primary: #8B5CF6;
+    --primary-light: #A78BFA;
+    --primary-dark: #7C3AED;
+    --primary-glow: rgba(139,92,246,0.18);
+    --primary-glow-strong: rgba(139,92,246,0.35);
+    --accent-pink: #EC4899;
+    --accent-cyan: #06B6D4;
+    --accent: #06B6D4;
+    --accent-light: #22D3EE;
+    --accent-glow: rgba(6,182,212,0.18);
+    --accent-amber: #F59E0B;
+    --accent-emerald: #10B981;
+    --success: #10b981;
+    --success-glow: rgba(16,185,129,0.18);
+    --warning: #f59e0b;
+    --warning-glow: rgba(245,158,11,0.18);
+    --error: #ef4444;
+    --error-glow: rgba(239,68,68,0.18);
+    --glow-violet: rgba(139,92,246,0.25);
+    --glow-pink: rgba(236,72,153,0.25);
+    --glow-cyan: rgba(6,182,212,0.20);
+    --radius-xs: 6px;
+    --radius-sm: 8px;
+    --radius-md: 14px;
+    --radius: 14px;
+    --radius-lg: 20px;
+    --radius-xl: 28px;
+    --radius-full: 9999px;
+    --easing: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --duration-fast: 150ms;
+    --duration: 250ms;
+    --duration-slow: 400ms;
+    --font-heading: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+    --font-body: 'Inter', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+    --glass-bg: rgba(19,19,38,0.65);
+    --glass-border: rgba(255,255,255,0.07);
+    --glass-blur: 24px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; background: var(--bg-deep); color: var(--text-primary); font-family: var(--font-body); font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  body { background: var(--bg-deep); overflow-x: hidden; min-height: 100vh; }
+
+  /* Ambient background glow */
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% 0%, rgba(139,92,246,0.07), transparent),
+      radial-gradient(ellipse 60% 40% at 80% 60%, rgba(6,182,212,0.05), transparent),
+      radial-gradient(ellipse 50% 30% at 50% 100%, rgba(236,72,153,0.04), transparent);
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════
+     Nav
+     ═══════════════════════════════════════════════════════════════════ */
+  .nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; padding: 16px 32px; display: flex; align-items: center; justify-content: space-between; backdrop-filter: blur(20px) saturate(180%); background: rgba(6,6,13,0.78); border-bottom: 1px solid var(--border); transition: background 0.3s var(--easing); }
+  .nav-logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.25rem; letter-spacing: -0.02em; text-decoration: none; color: var(--text-primary); font-family: var(--font-heading); }
+  .nav-logo .logo-icon { width: 32px; height: 32px; border-radius: var(--radius-sm); background: linear-gradient(135deg, var(--accent-violet), var(--accent-pink)); display: flex; align-items: center; justify-content: center; font-size: 0.9rem; }
+  .nav-logo span { color: var(--accent-violet); }
+  .nav-links { display: flex; gap: 28px; align-items: center; list-style: none; }
+  .nav-links a { color: var(--text-secondary); text-decoration: none; font-size: 0.875rem; font-weight: 500; transition: color 0.2s; cursor: pointer; }
+  .nav-links a:hover { color: var(--text-primary); }
+  .nav-storage-btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 20px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid var(--border-visible); color: var(--text); font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: all 0.3s; font-family: var(--font-body); }
+  .nav-storage-btn:hover { background: rgba(139,92,246,0.15); border-color: var(--primary); color: var(--primary-light); box-shadow: 0 0 24px var(--primary-glow); }
+
+  /* ═══════════════════════════════════════════════════════════════════
+     Hero / Landing
+     ═══════════════════════════════════════════════════════════════════ */
+  .hero { position: relative; min-height: 100vh; display: flex; align-items: center; padding: 120px 32px 80px; overflow: hidden; }
+  .hero-bg { position: absolute; inset: 0; z-index: 0; }
+  .hero-bg canvas { display: block; width: 100%; height: 100%; }
+  .hero-overlay { position: absolute; inset: 0; background: radial-gradient(ellipse 80% 60% at 50% 40%, transparent 0%, var(--bg-deep) 85%); z-index: 1; }
+  .hero-content { position: relative; z-index: 2; max-width: 800px; margin: 0 auto; text-align: center; }
+  .hero-badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--border-visible); background: rgba(255,255,255,0.04); font-size: 0.8rem; font-weight: 500; color: var(--text-secondary); margin-bottom: 28px; }
+  .hero-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-emerald); box-shadow: 0 0 8px var(--accent-emerald); animation: pulse-dot 2s ease-in-out infinite; }
+  @keyframes pulse-dot { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+  .hero h1 { font-family: var(--font-heading); font-size: clamp(2.6rem, 5.5vw, 4.5rem); font-weight: 700; line-height: 1.08; letter-spacing: -0.03em; margin-bottom: 16px; }
+  .hero h1 .gradient { background: linear-gradient(135deg, var(--accent-violet) 0%, var(--accent-pink) 50%, var(--accent-cyan) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .hero p.hero-desc { font-size: 1.1rem; color: var(--text-secondary); max-width: 520px; margin: 0 auto 32px; line-height: 1.7; }
+
+  /* ═══════════════════════════════════════════════════════════════════
+     Search Panel — integrated in hero
+     ═══════════════════════════════════════════════════════════════════ */
+  .search-panel { max-width: 620px; margin: 0 auto; }
+  .search-panel .drop-zone {
+    border: 2px dashed rgba(139,92,246,0.25); border-radius: var(--radius-lg); padding: 2.5rem 2rem;
+    text-align: center; cursor: pointer; transition: all var(--duration) var(--ease-out);
+    background: rgba(139,92,246,0.04); position: relative; overflow: hidden;
+  }
+  .search-panel .drop-zone::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(139,92,246,0.08), transparent);
+    opacity: 0; transition: opacity var(--duration) var(--ease-out);
+  }
+  .search-panel .drop-zone:hover, .search-panel .drop-zone.drag-over {
+    border-color: var(--primary); background: rgba(139,92,246,0.07);
+    box-shadow: 0 0 40px var(--primary-glow), inset 0 0 80px rgba(139,92,246,0.04);
+    transform: translateY(-2px);
+  }
+  .search-panel .drop-zone:hover::before, .search-panel .drop-zone.drag-over::before { opacity: 1; }
+  .search-panel .drop-zone-icon { font-size: 2.5rem; margin-bottom: 0.5rem; display: block; transition: transform var(--duration) var(--ease-out); filter: grayscale(0.2); }
+  .search-panel .drop-zone:hover .drop-zone-icon, .search-panel .drop-zone.drag-over .drop-zone-icon { transform: translateY(-4px); filter: grayscale(0); }
+  .search-panel .drop-zone p { color: var(--text-secondary); font-size: 0.95rem; font-weight: 500; }
+  .search-panel .drop-zone .hint { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.3rem; font-weight: 400; }
+  .link { color: var(--primary-light); cursor: pointer; text-decoration: none; font-weight: 600; border-bottom: 1.5px solid rgba(139,92,246,0.3); transition: border-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
+  .link:hover { color: var(--primary); border-bottom-color: var(--primary); }
+
+  .search-controls { display: flex; gap: 0.75rem; align-items: center; margin-top: 0.85rem; flex-wrap: wrap; justify-content: center; }
+  .search-controls select {
+    padding: 0.7rem 2.5rem 0.7rem 0.9rem; border-radius: var(--radius-sm); border: 1px solid var(--border-visible);
+    background: rgba(255,255,255,0.04); font-size: 0.875rem; font-weight: 500; font-family: var(--font-body);
+    color: var(--text); cursor: pointer; transition: border-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+    appearance: none; -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2371717A' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 0.6rem center;
+  }
+  .search-controls select:hover { border-color: var(--border-active); }
+  .search-controls select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-glow); }
+  .search-controls select option { background: var(--bg-card); color: var(--text); }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; padding: 0.7rem 1.75rem; border: none; border-radius: var(--radius-sm); font-family: var(--font-body); font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: all var(--duration-fast) var(--ease-out); white-space: nowrap; letter-spacing: 0.01em; position: relative; overflow: hidden; }
+  .btn::after { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent); transition: left var(--duration-slow) var(--ease-out); }
+  .btn:hover:not(:disabled)::after { left: 100%; }
+  .btn-primary { background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 50%, var(--primary-light) 100%); color: #fff; box-shadow: 0 2px 16px rgba(139,92,246,0.3); }
+  .btn-primary:hover:not(:disabled) { box-shadow: 0 4px 24px rgba(139,92,246,0.45), 0 0 8px rgba(139,92,246,0.2); transform: translateY(-2px); }
+  .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: none; }
+  .btn-lg { padding: 0.85rem 2.2rem; font-size: 0.95rem; border-radius: var(--radius); }
+  .btn-secondary { background: rgba(255,255,255,0.05); border: 1px solid var(--border-visible); color: var(--text); }
+  .btn-secondary:hover:not(:disabled) { background: rgba(255,255,255,0.08); border-color: var(--border-active); }
+  .btn-sm { padding: 0.45rem 0.95rem; font-size: 0.75rem; }
+  .btn-xs { padding: 0.3rem 0.7rem; font-size: 0.7rem; }
+
+  /* ═══════════════════════════════════════════════════════════════════
+     Status
+     ═══════════════════════════════════════════════════════════════════ */
+  .status { margin-top: 0.85rem; padding: 0.8rem 1.1rem; border-radius: var(--radius-sm); font-size: 0.875rem; line-height: 1.65; background: rgba(6,182,212,0.08); border: 1px solid rgba(6,182,212,0.15); color: var(--text); }
+  .status:empty { display: none; }
+
+  /* ═══════════════════════════════════════════════════════════════════
+     Results Container (hidden initially)
+     ═══════════════════════════════════════════════════════════════════ */
+  .results-container { position: relative; z-index: 2; max-width: 1080px; margin: 0 auto; padding: 0 1.5rem 5rem; display: none; }
+  .results-container.visible { display: block; }
+
+  section { position: relative; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: var(--radius-lg); padding: 1.75rem; margin-bottom: 1.5rem; backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur)); transition: border-color var(--duration) var(--ease-out), box-shadow var(--duration) var(--ease-out); }
+  section:hover { border-color: var(--border-visible); }
+  section h2 { font-family: var(--font-heading); font-size: 1.2rem; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 0.2rem; color: var(--text); display: flex; align-items: center; gap: 0.5rem; }
+  .section-number { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: var(--radius-xs); background: rgba(139,92,246,0.15); color: var(--primary-light); font-size: 0.72rem; font-weight: 700; font-family: var(--font-heading); margin-right: 0.35rem; }
+  .section-desc { color: var(--text-muted); font-size: 0.82rem; margin-bottom: 1.35rem; line-height: 1.6; }
+
+  /* ═══════════════════════════════════════════════════════════════════
+     Detection Preview
+     ═══════════════════════════════════════════════════════════════════ */
+  .detection-preview { margin-top: 0; padding: 1.5rem; background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); animation: cardAppear 0.45s var(--ease-out); }
+  .detection-preview h3 { margin: 0 0 1rem; font-family: var(--font-heading); font-size: 0.94rem; font-weight: 600; color: var(--text); letter-spacing: -0.01em; display: flex; align-items: center; gap: 0.4rem; }
+  .detection-preview h3 .indicator { width: 8px; height: 8px; border-radius: 50%; background: var(--success); box-shadow: 0 0 8px var(--success-glow); }
+  .detection-canvas-container { position: relative; display: inline-block; max-width: 100%; border-radius: var(--radius); overflow: hidden; background: var(--bg-deep); box-shadow: 0 4px 24px rgba(0,0,0,0.5); }
+  .detection-canvas-container img { display: block; max-width: 100%; max-height: 420px; object-fit: contain; }
+  .detection-canvas-container canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+  .detection-info { margin-top: 1rem; padding: 0.85rem 1.1rem; background: rgba(255,255,255,0.02); border: 1px solid var(--border-subtle); border-radius: var(--radius); font-size: 0.875rem; }
+  .detection-summary { margin: 0 0 0.5rem; color: var(--text); line-height: 1.65; }
+  .detection-summary strong { color: var(--primary-light); font-weight: 700; }
+  .det-tag { display: inline-block; padding: 2px 10px; margin: 0.1rem 0.25rem; background: rgba(139,92,246,0.12); border: 1px solid rgba(139,92,246,0.2); color: var(--primary-light); border-radius: var(--radius-full); font-size: 0.76rem; font-weight: 600; }
+  .det-detail-list { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.6rem; }
+  .det-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.65rem; background: rgba(255,255,255,0.02); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); font-size: 0.75rem; transition: background var(--duration-fast) var(--ease-out); }
+  .det-row:hover { background: rgba(255,255,255,0.04); }
+  .det-swatch { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; box-shadow: 0 0 6px currentColor; }
+  .det-label { font-weight: 600; color: var(--text); min-width: 5rem; }
+  .det-conf { font-weight: 600; color: var(--primary-light); min-width: 3.5rem; }
+  .det-bbox { color: var(--text-muted); font-size: 0.7rem; font-family: "SF Mono", "Fira Code", monospace; }
+
+  /* ═══════════════════════════════════════════════════════════════════
+     Result Cards
+     ═══════════════════════════════════════════════════════════════════ */
+  .results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1.25rem; }
+  .result-card { position: relative; background: var(--surface); border: 1px solid var(--border-subtle); border-radius: var(--radius); overflow: hidden; transition: all var(--duration) var(--ease-out); animation: cardAppear 0.45s var(--ease-out) both; }
+  .result-card:hover { transform: translateY(-6px); box-shadow: 0 8px 32px rgba(0,0,0,0.6), 0 0 30px var(--primary-glow); border-color: var(--border-active); }
+  .rank-badge { position: absolute; top: 10px; left: 10px; background: rgba(10,10,20,0.8); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: var(--text); font-family: var(--font-heading); font-size: 0.72rem; font-weight: 700; padding: 4px 12px; border-radius: var(--radius-full); z-index: 2; letter-spacing: 0.02em; border: 1px solid rgba(255,255,255,0.1); }
+  .result-card:first-child .rank-badge { background: var(--primary); color: #fff; border-color: transparent; box-shadow: 0 2px 12px rgba(139,92,246,0.5); }
+  .card-img-wrap { position: relative; overflow: hidden; background: var(--bg-deep); }
+  .result-card img { width: 100%; height: 190px; object-fit: cover; display: block; transition: transform var(--duration-slow) var(--ease-out); }
+  .result-card:hover img { transform: scale(1.06); }
+  .card-img-overlay { position: absolute; inset: 0; background: linear-gradient(transparent 60%, rgba(10,10,20,0.7)); opacity: 0; transition: opacity var(--duration) var(--ease-out); pointer-events: none; }
+  .result-card:hover .card-img-overlay { opacity: 1; }
+  .result-card .info { padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.3rem; }
+  .result-card .score { font-family: var(--font-heading); font-weight: 700; font-size: 1.05rem; letter-spacing: -0.02em; display: flex; align-items: center; gap: 0.35rem; }
+  .score-high { color: var(--success); } .score-mid { color: var(--warning); } .score-low { color: var(--text-muted); }
+  .score-bar { flex: 1; height: 4px; background: rgba(255,255,255,0.06); border-radius: var(--radius-full); overflow: hidden; max-width: 60px; }
+  .score-bar-fill { height: 100%; border-radius: var(--radius-full); transition: width var(--duration-slow) var(--ease-out); }
+  .score-high .score-bar-fill { background: var(--success); } .score-mid .score-bar-fill { background: var(--warning); } .score-low .score-bar-fill { background: var(--text-muted); }
+  .result-filename { font-weight: 500; font-size: 0.82rem; color: var(--text); line-height: 1.4; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .image-id { color: var(--text-muted); font-size: 0.72rem; font-weight: 500; }
+  .image-id code { background: rgba(255,255,255,0.04); padding: 2px 7px; border-radius: var(--radius-xs); font-size: 0.68rem; color: var(--text-secondary); }
+  .objects { color: var(--text-secondary); font-size: 0.75rem; display: flex; flex-wrap: wrap; gap: 4px; margin-top: 0.15rem; }
+  .obj-tag { display: inline-block; background: rgba(139,92,246,0.1); border: 1px solid rgba(139,92,246,0.15); color: var(--primary-light); padding: 2px 9px; border-radius: var(--radius-full); font-size: 0.68rem; font-weight: 500; white-space: nowrap; }
+  .obj-tag.empty { background: transparent; border-color: var(--border-subtle); color: var(--text-muted); }
+  .empty-results { text-align: center; padding: 4.5rem 1.5rem; color: var(--text-muted); grid-column: 1 / -1; }
+  .empty-results .empty-icon { font-size: 3.5rem; margin-bottom: 1rem; display: block; opacity: 0.6; }
+
+  /* Stagger */
+  .result-card:nth-child(1) { animation-delay: 0.00s; } .result-card:nth-child(2) { animation-delay: 0.06s; }
+  .result-card:nth-child(3) { animation-delay: 0.12s; } .result-card:nth-child(4) { animation-delay: 0.18s; }
+  .result-card:nth-child(5) { animation-delay: 0.24s; } .result-card:nth-child(6) { animation-delay: 0.30s; }
+  .result-card:nth-child(7) { animation-delay: 0.36s; } .result-card:nth-child(8) { animation-delay: 0.42s; }
+  .result-card:nth-child(9) { animation-delay: 0.48s; } .result-card:nth-child(10) { animation-delay: 0.54s; }
+
+  /* ═══════════════════════════════════════════════════════════════════
+     Fusion Row
+     ═══════════════════════════════════════════════════════════════════ */
+  .fusion-results-row { margin-bottom: 1.75rem; }
+  .fusion-results-row h3 { font-family: var(--font-heading); font-size: 0.94rem; color: var(--text); margin: 0 0 0.3rem; display: flex; align-items: center; gap: 0.5rem; }
+  .fusion-badge { display: inline-block; padding: 2px 10px; background: rgba(139,92,246,0.15); border: 1px solid rgba(139,92,246,0.25); border-radius: var(--radius-full); font-size: 0.68rem; font-weight: 600; color: var(--primary-light); letter-spacing: 0.02em; }
+  .fusion-results-scroll { display: flex; gap: 1rem; overflow-x: auto; padding-bottom: 0.5rem; scroll-snap-type: x mandatory; }
+  .fusion-results-scroll .result-card { flex: 0 0 220px; scroll-snap-align: start; border-color: rgba(139,92,246,0.20); }
+  .fusion-results-scroll .result-card:hover { border-color: var(--border-active); box-shadow: 0 8px 32px rgba(0,0,0,0.6), 0 0 24px rgba(139,92,246,0.25); }
+
+  /* ═══════════════════════════════════════════════════════════════════
+     Compare Panels
+     ═══════════════════════════════════════════════════════════════════ */
+  .compare-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-top: 0.5rem; }
+  .compare-panel { background: var(--surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); overflow: hidden; display: flex; flex-direction: column; transition: border-color var(--duration) var(--ease-out); }
+  .compare-panel:hover { border-color: var(--border-visible); }
+  .compare-panel-header { padding: 1.1rem 1.25rem; border-bottom: 1px solid var(--border-subtle); background: rgba(255,255,255,0.01); }
+  .compare-badge { display: inline-block; padding: 3px 10px; border-radius: var(--radius-full); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; margin-bottom: 0.5rem; }
+  .compare-badge.ml-badge { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.25); }
+  .compare-badge.dl-badge { background: rgba(139,92,246,0.15); color: var(--primary-light); border: 1px solid rgba(139,92,246,0.25); }
+  .compare-panel-header h3 { font-family: var(--font-heading); font-size: 0.94rem; margin: 0 0 0.3rem; color: var(--text); letter-spacing: -0.01em; }
+  .compare-panel-desc { font-size: 0.72rem; color: var(--text-muted); line-height: 1.55; margin: 0; }
+  .compare-results-grid { padding: 0.85rem; display: flex; flex-direction: column; gap: 0.65rem; max-height: 620px; overflow-y: auto; flex: 1; }
+  .compare-results-grid .result-card { display: flex; flex-direction: row; gap: 0.75rem; padding: 0.6rem; }
+  .compare-results-grid .result-card .card-img-wrap { flex: 0 0 90px; border-radius: var(--radius-sm); overflow: hidden; }
+  .compare-results-grid .result-card img { width: 90px; height: 75px; object-fit: cover; }
+  .compare-results-grid .result-card .info { flex: 1; padding: 0.1rem 0; gap: 0.15rem; }
+  .compare-results-grid .result-card .rank-badge { top: 6px; left: 6px; font-size: 0.62rem; padding: 3px 8px; }
+
+  /* ═══════════════════════════════════════════════════════════════════
+     Analysis
+     ═══════════════════════════════════════════════════════════════════ */
+  .analysis-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+  .analysis-stat-card { background: var(--surface); border: 1px solid var(--border-subtle); border-radius: var(--radius); padding: 1.1rem 1.15rem; text-align: center; transition: border-color var(--duration) var(--ease-out), transform var(--duration) var(--ease-out); }
+  .analysis-stat-card:hover { border-color: var(--border-visible); transform: translateY(-2px); }
+  .analysis-stat-card .stat-value { font-family: var(--font-heading); font-size: 1.875rem; font-weight: 700; color: var(--primary-light); margin-bottom: 0.2rem; letter-spacing: -0.02em; }
+  .analysis-stat-card .stat-value.winner-ml { color: #fbbf24; } .analysis-stat-card .stat-value.winner-dl { color: var(--primary-light); } .analysis-stat-card .stat-value.winner-tie { color: var(--accent-light); }
+  .analysis-stat-card .stat-label { font-size: 0.72rem; color: var(--text-muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+  .analysis-stat-card .stat-delta { font-size: 0.7rem; color: var(--success); margin-top: 0.2rem; font-weight: 600; }
+  .analysis-insight { padding: 1.35rem 1.5rem; background: rgba(139,92,246,0.04); border: 1px solid var(--border); border-left: 3px solid var(--primary); border-radius: var(--radius); margin-bottom: 1.25rem; font-size: 0.875rem; line-height: 1.75; color: var(--text); }
+  .analysis-insight h3 { font-family: var(--font-heading); margin: 0 0 0.65rem; font-size: 0.94rem; color: var(--primary-light); }
+  .analysis-insight ul { margin: 0.5rem 0 0; padding-left: 1.25rem; }
+  .analysis-insight li { margin-bottom: 0.2rem; color: var(--text-secondary); }
+  .analysis-insight li::marker { color: var(--primary); }
+  .analysis-overlap { padding: 1.1rem 1.35rem; background: var(--surface); border: 1px solid var(--border-subtle); border-radius: var(--radius); margin-bottom: 1.25rem; font-size: 0.875rem; line-height: 1.65; color: var(--text); }
+  .overlap-high { color: var(--success); font-weight: 600; } .overlap-partial { color: var(--warning); font-weight: 600; } .overlap-none { color: var(--error); font-weight: 600; }
+  .analysis-guide h3 { font-family: var(--font-heading); margin: 0 0 0.75rem; font-size: 0.94rem; color: var(--text); }
+  .guide-table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius); }
+  .analysis-guide table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  .analysis-guide th { text-align: left; padding: 0.65rem 0.85rem; background: rgba(255,255,255,0.03); color: var(--text-secondary); font-weight: 600; font-size: 0.72rem; letter-spacing: 0.03em; text-transform: uppercase; border-bottom: 1px solid var(--border-visible); white-space: nowrap; }
+  .analysis-guide td { padding: 0.65rem 0.85rem; border-bottom: 1px solid var(--border-subtle); color: var(--text); vertical-align: top; }
+  .analysis-guide tbody tr:last-child td { border-bottom: none; }
+  .analysis-guide tbody tr:hover td { background: rgba(255,255,255,0.02); }
+
+  /* ═══════════════════════════════════════════════════════════════════
+     Footer
+     ═══════════════════════════════════════════════════════════════════ */
+  .page-footer { position: relative; z-index: 2; text-align: center; color: var(--text-muted); font-size: 0.75rem; padding: 1.75rem 1.5rem 3rem; border-top: 1px solid var(--border-subtle); letter-spacing: 0.02em; }
+  .page-footer .footer-stack { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+  .footer-stack .tech-tag { padding: 3px 10px; border-radius: 999px; font-size: 0.7rem; font-weight: 500; border: 1px solid var(--border-visible); color: var(--text-muted); }
+
+  /* ═══════════════════════════════════════════════════════════════════
+     Test Image Selector
+     ═══════════════════════════════════════════════════════════════════ */
+  .demo-images { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+  .demo-img-chip { padding: 6px 16px; border-radius: 999px; border: 1px solid var(--border-visible); background: rgba(255,255,255,0.03); color: var(--text-secondary); font-size: 0.78rem; cursor: pointer; transition: all var(--duration-fast) var(--ease-out); font-family: var(--font-body); }
+  .demo-img-chip:hover, .demo-img-chip.active { border-color: var(--primary); background: rgba(139,92,246,0.12); color: var(--primary-light); }
+
+  /* ═══════════════════════════════════════════════════════════════════
+     Storage Drawer Toggle Button (floating)
+     ═══════════════════════════════════════════════════════════════════ */
+  .drawer-toggle {
+    position: fixed; bottom: 2rem; right: 2rem; z-index: 90;
+    width: 54px; height: 54px; border-radius: var(--radius);
+    background: var(--glass-bg); border: 1px solid var(--glass-border);
+    backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur));
+    color: var(--text); font-size: 1.35rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all var(--duration) var(--ease-out);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.6); line-height: 1;
+  }
+  .drawer-toggle:hover {
+    border-color: var(--border-active);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.6), 0 0 24px var(--primary-glow);
+    transform: translateY(-3px); color: var(--primary-light);
+  }
+  .drawer-toggle:active { transform: translateY(0); }
+  .drawer-toggle::after {
+    content: attr(data-count); position: absolute; top: -8px; right: -8px;
+    background: var(--primary); color: #fff; font-size: 0.58rem; font-weight: 700;
+    min-width: 22px; height: 22px; padding: 0 5px; border-radius: var(--radius-full);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-heading); letter-spacing: 0.02em;
+    border: 2px solid var(--bg-deep);
+  }
+  .drawer-toggle[data-count="0"]::after { display: none; }
+
+  /* ═══════════════════════════════════════════════════════════════════
+     Storage Drawer
+     ═══════════════════════════════════════════════════════════════════ */
+  .storage-drawer { position: fixed; inset: 0; z-index: 200; pointer-events: none; visibility: hidden; transition: visibility 0s 0.4s; }
+  .storage-drawer.open { pointer-events: auto; visibility: visible; transition: visibility 0s 0s; }
+
+  .drawer-backdrop { position: absolute; inset: 0; background: rgba(6,6,13,0.65); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); opacity: 0; transition: opacity 0.4s var(--ease-out); }
+  .storage-drawer.open .drawer-backdrop { opacity: 1; }
+
+  .drawer-panel {
+    position: absolute; top: 0; right: 0; width: 460px; max-width: 100vw; height: 100vh;
+    background: var(--surface-elevated); border-left: 1px solid var(--border);
+    box-shadow: 0 16px 48px rgba(0,0,0,0.7); transform: translateX(100%);
+    transition: transform 0.35s var(--ease-out); display: flex; flex-direction: column;
+  }
+  .storage-drawer.open .drawer-panel { transform: translateX(0); }
+
+  .drawer-header { padding: 1.2rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .drawer-header h2 { font-family: var(--font-heading); font-size: 1.1rem; font-weight: 600; margin: 0; letter-spacing: -0.02em; }
+  .drawer-close {
+    background: none; border: 1px solid var(--border-visible); border-radius: var(--radius-sm);
+    color: var(--text-secondary); font-size: 1.1rem; width: 34px; height: 34px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all var(--duration-fast) var(--ease-out); line-height: 1; font-family: var(--font-body);
+  }
+  .drawer-close:hover { background: rgba(239,68,68,0.12); border-color: var(--error); color: var(--error); }
+
+  .drawer-body { flex: 1; overflow-y: auto; padding: 1.25rem 1.5rem 2.5rem; }
+
+  .drawer-subsection { margin-bottom: 1.5rem; }
+  .drawer-subsection h3 { font-family: var(--font-heading); font-size: 0.94rem; font-weight: 600; margin: 0 0 0.2rem; color: var(--text); letter-spacing: -0.01em; }
+  .drawer-subsection-desc { color: var(--text-muted); font-size: 0.72rem; margin: 0 0 0.85rem; line-height: 1.5; }
+
+  .drawer-drop-zone { border: 2px dashed rgba(139,92,246,0.22); border-radius: var(--radius); padding: 1.75rem 1.25rem; text-align: center; cursor: pointer; transition: all var(--duration) var(--ease-out); background: rgba(139,92,246,0.03); margin-bottom: 0.65rem; }
+  .drawer-drop-zone:hover, .drawer-drop-zone.drag-over { border-color: var(--primary); background: rgba(139,92,246,0.07); box-shadow: 0 0 28px var(--primary-glow); }
+  .drawer-drop-zone .drop-zone-icon { font-size: 2rem; margin-bottom: 0.4rem; display: block; }
+  .drawer-drop-zone p { font-size: 0.82rem; color: var(--text-secondary); }
+
+  .upload-actions { display: flex; gap: 0.5rem; align-items: center; }
+
+  .batch-upload-divider { display: flex; align-items: center; gap: 1rem; margin: 1.5rem 0 1rem; color: var(--text-muted); font-size: 0.72rem; }
+  .batch-upload-divider::before, .batch-upload-divider::after { content: ''; flex: 1; height: 1px; background: var(--border-subtle); }
+
+  .batch-file-list { margin-top: 0.5rem; padding: 0.6rem 0.75rem; background: rgba(255,255,255,0.02); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); font-size: 0.7rem; color: var(--text-muted); }
+  .batch-file-list:empty { display: none; }
+
+  /* ═══════════════════════════════════════════════════════════════════
+     Gallery (in drawer)
+     ═══════════════════════════════════════════════════════════════════ */
+  .gallery-header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.2rem; }
+  .gallery-header-row h3 { margin-bottom: 0; }
+  .gallery-controls { display: flex; align-items: center; gap: 0.75rem; }
+  .gallery-count { font-size: 0.82rem; font-weight: 500; color: var(--text-secondary); }
+
+  .storage-drawer .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0.65rem; margin-top: 0.5rem; }
+  .gallery-card {
+    position: relative; background: var(--surface); border: 1px solid var(--border-subtle);
+    border-radius: var(--radius); overflow: hidden; transition: all var(--duration) var(--ease-out);
+    cursor: pointer; animation: cardAppear 0.4s var(--ease-out) both;
+  }
+  .gallery-card:hover { transform: translateY(-4px); box-shadow: 0 8px 32px rgba(0,0,0,0.6); border-color: var(--border-visible); }
+  .storage-drawer .gallery-card img { width: 100%; height: 110px; object-fit: cover; display: block; background: var(--bg); transition: transform 0.4s var(--ease-out); }
+  .gallery-card:hover img { transform: scale(1.06); }
+  .gallery-card .gallery-info { padding: 0.45rem 0.6rem; display: flex; flex-direction: column; gap: 0.15rem; }
+  .gallery-card .gallery-filename { font-weight: 600; font-size: 0.7rem; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gallery-card .gallery-meta { display: flex; align-items: center; gap: 0.4rem; font-size: 0.62rem; color: var(--text-muted); }
+  .meta-badge { display: inline-block; padding: 2px 7px; border-radius: var(--radius-full); font-weight: 600; font-size: 0.62rem; letter-spacing: 0.02em; }
+  .meta-badge.has-ml { background: rgba(245,158,11,0.12); color: #fbbf24; }
+  .meta-badge.has-dl { background: rgba(139,92,246,0.12); color: var(--primary-light); }
+  .meta-badge.detection { background: rgba(16,185,129,0.12); color: var(--success); }
+
+  .gallery-card .gallery-delete {
+    position: absolute; top: 8px; right: 8px; width: 28px; height: 28px;
+    background: rgba(10,10,20,0.75); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    font-size: 0.8rem; opacity: 0; transition: all var(--duration-fast) var(--ease-out);
+    z-index: 2; color: var(--text); line-height: 1;
+  }
+  .gallery-card:hover .gallery-delete { opacity: 1; }
+  .gallery-card .gallery-delete:hover { background: var(--error); color: #fff; border-color: var(--error); box-shadow: 0 0 12px var(--error-glow); }
+
+  .gallery-loading { grid-column: 1 / -1; text-align: center; padding: 3rem 1rem; color: var(--text-muted); }
+  .loading-spinner { display: inline-block; width: 36px; height: 36px; border: 3px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.7s linear infinite; margin-bottom: 0.85rem; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .gallery-pagination { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid var(--border-subtle); }
+  .gallery-pagination button { padding: 0.45rem 1rem; border: 1px solid var(--border-visible); border-radius: var(--radius-sm); background: rgba(255,255,255,0.03); color: var(--text); font-size: 0.72rem; font-weight: 500; cursor: pointer; transition: all var(--duration-fast) var(--ease-out); font-family: var(--font-body); }
+  .gallery-pagination button:hover:not(:disabled) { border-color: var(--primary); color: var(--primary-light); background: rgba(139,92,246,0.1); box-shadow: 0 0 16px var(--primary-glow); }
+  .gallery-pagination button:disabled { opacity: 0.3; cursor: not-allowed; }
+  .gallery-pagination .page-info { font-size: 0.72rem; color: var(--text-secondary); font-weight: 500; min-width: 80px; text-align: center; }
+
+  /* Gallery card stagger */
+  .gallery-card:nth-child(1) { animation-delay: 0.00s; } .gallery-card:nth-child(2) { animation-delay: 0.03s; }
+  .gallery-card:nth-child(3) { animation-delay: 0.06s; } .gallery-card:nth-child(4) { animation-delay: 0.09s; }
+  .gallery-card:nth-child(5) { animation-delay: 0.12s; } .gallery-card:nth-child(6) { animation-delay: 0.15s; }
+  .gallery-card:nth-child(7) { animation-delay: 0.18s; } .gallery-card:nth-child(8) { animation-delay: 0.21s; }
+  .gallery-card:nth-child(9) { animation-delay: 0.24s; } .gallery-card:nth-child(10) { animation-delay: 0.27s; }
+  .gallery-card:nth-child(11) { animation-delay: 0.30s; } .gallery-card:nth-child(12) { animation-delay: 0.33s; }
+  .gallery-card:nth-child(n+13) { animation-delay: 0.36s; }
+
+  /* ═══════════════════════════════════════════════════════════════════
+     Animations & Responsive
+     ═══════════════════════════════════════════════════════════════════ */
+  @keyframes cardAppear { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+  .status:not(:empty) { animation: slideDown 0.35s var(--ease-out); }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 3px; }
+  ::selection { background: rgba(139,92,246,0.35); color: #fff; }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+  @media (max-width: 768px) {
+    .nav { padding: 12px 16px; } .nav-links { display: none; }
+    .nav-storage-btn { display: none; }
+    .hero { padding: 100px 16px 60px; } .hero h1 { font-size: 2rem; }
+    .search-controls { flex-direction: column; align-items: stretch; }
+    .search-controls select, .search-controls .btn { width: 100%; }
+    .results-container { padding: 0 0.85rem 3rem; }
+    section { padding: 1.35rem; }
+    .results-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0.8rem; }
+    .result-card img { height: 150px; }
+    .compare-panels { grid-template-columns: 1fr; }
+    .analysis-stats { grid-template-columns: repeat(2, 1fr); }
+    .compare-results-grid .result-card { flex-direction: column; }
+    .compare-results-grid .result-card .card-img-wrap { flex: 0 0 auto; }
+    .compare-results-grid .result-card img { width: 100%; height: 120px; }
+    .drawer-panel { width: 100vw; }
+    .drawer-toggle { bottom: 1.25rem; right: 1.25rem; width: 46px; height: 46px; font-size: 1.15rem; }
+  }
+  @media (max-width: 480px) {
+    .hero { padding: 90px 12px 50px; } .hero h1 { font-size: 1.6rem; }
+    .results-container { padding: 0 0.6rem 2rem; }
+    section { padding: 1rem; }
+    .results-grid { grid-template-columns: repeat(2, 1fr); gap: 0.55rem; }
+    .result-card img { height: 120px; }
+    .analysis-stats { grid-template-columns: 1fr; }
+    .drawer-toggle { bottom: 1rem; right: 1rem; width: 42px; height: 42px; font-size: 1rem; }
+    .storage-drawer .gallery-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     Nav
+     ═══════════════════════════════════════════════════════════════════ -->
+<nav class="nav">
+  <a href="#" class="nav-logo">
+    <div class="logo-icon">🔍</div>
+    AI<span>图像搜索</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#" onclick="resetToHero(); return false;">首页</a></li>
+    <li><a href="http://localhost:8000/docs">API 文档</a></li>
+  </ul>
+  <button class="nav-storage-btn" onclick="openDrawer()" title="图片库管理">
+    📦 图片库管理
+  </button>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     Hero / Landing — Search Entry Point
+     ═══════════════════════════════════════════════════════════════════ -->
+<section class="hero" id="hero-section">
+  <div class="hero-bg"><canvas id="hero-canvas"></canvas></div>
+  <div class="hero-overlay"></div>
+  <div class="hero-content">
+    <div class="hero-badge"><span class="dot"></span> ResNet-50 + YOLOv8 + pgvector — v0.2.0</div>
+    <h1>用<span class="gradient">视觉语义</span>搜索图片</h1>
+    <p class="hero-desc">上传任意图片，毫秒级检索视觉相似结果。双引擎 AI 融合深度学习语义与传统色彩纹理特征，提供最精准的以图搜图体验。</p>
+
+    <!-- Search Panel -->
+    <div class="search-panel">
+      <form id="search-form" enctype="multipart/form-data" onsubmit="return false;">
+        <!-- Drop Zone -->
+        <div class="drop-zone" id="query-drop-zone">
+          <span class="drop-zone-icon">🖼️</span>
+          <p>拖拽图片到此处，或点击 <span class="link">浏览文件</span></p>
+          <p class="hint">支持 JPG / PNG / WebP / BMP 格式</p>
+          <input type="file" id="search-input" name="file" accept="image/*" hidden>
+        </div>
+
+        <!-- Demo Image Chips -->
+        <div class="demo-images">
+          <button type="button" class="demo-img-chip active" data-demo="cat">🐱 猫咪</button>
+          <button type="button" class="demo-img-chip" data-demo="dog">🐕 狗狗</button>
+          <button type="button" class="demo-img-chip" data-demo="car">🚗 汽车</button>
+          <button type="button" class="demo-img-chip" data-demo="landscape">🏔️ 风景</button>
+        </div>
+
+        <!-- Controls -->
+        <div class="search-controls">
+          <select id="search-method" name="method">
+            <option value="dl">🧠 深度特征 (ResNet-50)</option>
+            <option value="ml">🎨 传统特征 (HSV+HOG)</option>
+            <option value="both" selected>⚡ 融合检索 (ML + DL)</option>
+          </select>
+          <select id="search-topk" name="top_k">
+            <option value="5" selected>Top 5</option>
+            <option value="10">Top 10</option>
+            <option value="20">Top 20</option>
+          </select>
+          <button type="submit" class="btn btn-primary btn-lg" id="search-btn" onclick="performDemoSearch()">
+            🔍 开始检索
+          </button>
+        </div>
+      </form>
+      <div class="status" id="search-status"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     Results Container (hidden until search)
+     ═══════════════════════════════════════════════════════════════════ -->
+<div class="results-container" id="results-container">
+
+  <!-- Section A: Query Upload & Detection -->
+  <section class="query-section" id="query-section">
+    <h2><span class="section-number">01</span> 以图搜图</h2>
+    <p class="section-desc">上传查询图片，YOLOv8 自动检测目标，然后选择检索方法在数据库中搜索视觉相似的图片。</p>
+
+    <!-- Drop Zone (compact re-search) -->
+    <form id="re-search-form" enctype="multipart/form-data" onsubmit="return false;" style="margin-bottom:1rem;">
+      <div class="drop-zone search-panel" id="re-drop-zone" style="padding:1.5rem 1rem;">
+        <span class="drop-zone-icon" style="font-size:1.5rem;">🔍</span>
+        <p style="font-size:0.85rem;">拖拽新图片到此处重新搜索，或点击 <span class="link">浏览文件</span></p>
+        <input type="file" id="re-search-input" name="file" accept="image/*" hidden>
+      </div>
+      <div class="search-controls" style="margin-top:0.5rem;">
+        <select id="re-search-method" name="method">
+          <option value="dl">🧠 深度特征 (ResNet-50)</option>
+          <option value="ml">🎨 传统特征 (HSV+HOG)</option>
+          <option value="both" selected>⚡ 融合检索 (ML + DL)</option>
+        </select>
+        <select id="re-search-topk" name="top_k">
+          <option value="5" selected>Top 5</option>
+          <option value="10">Top 10</option>
+          <option value="20">Top 20</option>
+        </select>
+        <button type="submit" class="btn btn-primary" id="re-search-btn" onclick="performDemoSearch()">🔍 重新检索</button>
+      </div>
+    </form>
+    <div class="status" id="re-search-status"></div>
+
+    <!-- YOLO Detection Preview -->
+    <div class="detection-preview" id="query-detection-preview">
+      <h3><span class="indicator"></span> 目标检测结果 — YOLOv8</h3>
+      <div class="detection-canvas-container" id="query-canvas-container">
+        <img id="query-image" src="" alt="查询图片">
+        <canvas id="query-canvas"></canvas>
+      </div>
+      <div class="detection-info" id="query-detection-info"></div>
+    </div>
+  </section>
+
+  <!-- Section B: Results -->
+  <section class="results-section" id="results-section">
+    <h2><span class="section-number">02</span> 搜索结果</h2>
+
+    <!-- Fusion results row (shown when method=both) -->
+    <div class="fusion-results-row" id="fusion-results-row" hidden>
+      <h3>⚡ 融合结果 <span class="fusion-badge">ML × DL 加权融合</span></h3>
+      <p class="section-desc">综合传统特征与深度特征，ML 权重 0.4 + DL 权重 0.6，提供最均衡的检索结果。</p>
+      <div class="fusion-results-scroll" id="fusion-results-scroll"></div>
+    </div>
+
+    <!-- Side-by-side comparison panels (shown when method=both) -->
+    <div class="compare-panels" id="compare-panels" hidden>
+      <div class="compare-panel ml-panel" id="ml-panel">
+        <div class="compare-panel-header">
+          <span class="compare-badge ml-badge">ML</span>
+          <h3>传统机器学习</h3>
+          <p class="compare-panel-desc">HSV 颜色直方图 (94维) + HOG 纹理 (1764维) = 1858维。擅长匹配<strong>视觉外观</strong>相似的图片。</p>
+        </div>
+        <div class="compare-results-grid" id="ml-results-grid"></div>
+      </div>
+      <div class="compare-panel dl-panel" id="dl-panel">
+        <div class="compare-panel-header">
+          <span class="compare-badge dl-badge">DL</span>
+          <h3>深度学习</h3>
+          <p class="compare-panel-desc">ResNet-50 CNN 特征 (2048维, L2归一化)。擅长匹配<strong>内容与语义</strong>相似的图片。</p>
+        </div>
+        <div class="compare-results-grid" id="dl-results-grid"></div>
+      </div>
+    </div>
+
+    <!-- Single-method results grid (shown when method=ml or dl) -->
+    <div class="results-grid" id="results-grid"></div>
+  </section>
+
+  <!-- Section C: Analysis & Insights -->
+  <section class="analysis-section" id="analysis-section">
+    <h2><span class="section-number">03</span> 分析：各种方法在什么场景下更胜一筹？</h2>
+
+    <div class="analysis-stats" id="analysis-stats"></div>
+    <div class="analysis-insight" id="analysis-insight"></div>
+    <div class="analysis-overlap" id="analysis-overlap"></div>
+
+    <div class="analysis-guide" id="analysis-guide">
+      <h3>💡 场景选择指南</h3>
+      <div class="guide-table-wrap">
+        <table>
+          <thead>
+            <tr><th>应用场景</th><th>推荐方法</th><th>原因</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>查找产品变体（同一商品不同角度）</td><td>🧠 DL</td><td>ResNet 能跨越视角变化识别物体身份</td></tr>
+            <tr><td>基于颜色的搜索（找到所有红色连衣裙）</td><td>🎨 ML</td><td>HSV 直方图直接编码颜色分布</td></tr>
+            <tr><td>纹理匹配（织物、壁纸）</td><td>🎨 ML</td><td>HOG 显式捕捉局部梯度模式</td></tr>
+            <tr><td>场景识别（海滩、办公室、森林）</td><td>🧠 DL</td><td>ResNet 在 1000 类 ImageNet 场景/物体上训练</td></tr>
+            <tr><td>Logo / 图标检索</td><td>🎨 ML</td><td>Logo 通常具有鲜明的色彩和简洁的边缘</td></tr>
+            <tr><td>人脸 / 动物 / 车辆搜索</td><td>🧠 DL</td><td>语义特征能泛化到不同姿态和光照条件</td></tr>
+            <tr><td>艺术品 / 绘画相似度</td><td>🎨 ML</td><td>艺术风格由色彩和纹理驱动</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     Footer
+     ═══════════════════════════════════════════════════════════════════ -->
+<footer class="page-footer">
+  <span>© 2026 AI 图像搜索系统 v0.2.0 — FastAPI + PostgreSQL + pgvector</span>
+  <div class="footer-stack">
+    <span class="tech-tag">FastAPI</span>
+    <span class="tech-tag">PostgreSQL</span>
+    <span class="tech-tag">pgvector</span>
+    <span class="tech-tag">ResNet-50</span>
+    <span class="tech-tag">YOLOv8</span>
+  </div>
+</footer>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     Storage Drawer Toggle Button
+     ═══════════════════════════════════════════════════════════════════ -->
+<button class="drawer-toggle" id="drawer-toggle" title="图片库管理" data-count="0">
+  📦
+</button>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     Storage Management Drawer
+     ═══════════════════════════════════════════════════════════════════ -->
+<aside class="storage-drawer" id="storage-drawer">
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+  <div class="drawer-panel">
+    <div class="drawer-header">
+      <h2>📦 图片库管理</h2>
+      <button class="drawer-close" id="drawer-close">✕</button>
+    </div>
+    <div class="drawer-body">
+      <!-- Single Upload -->
+      <div class="drawer-subsection">
+        <h3>⬆️ 上传图片到数据库</h3>
+        <p class="drawer-subsection-desc">上传图片以提取特征向量并建立搜索索引（Demo 模式）。</p>
+        <form id="upload-form" enctype="multipart/form-data" onsubmit="return false;">
+          <div class="drawer-drop-zone drop-zone" id="drop-zone">
+            <span class="drop-zone-icon">🖼️</span>
+            <p>拖拽图片到此处，或点击 <span class="link">浏览文件</span></p>
+            <input type="file" id="file-input" name="file" accept="image/*" hidden>
+          </div>
+          <div class="upload-actions">
+            <button type="submit" class="btn btn-primary btn-sm" id="upload-btn" disabled>
+              ⚡ 上传并索引
+            </button>
+          </div>
+        </form>
+        <div class="status" id="upload-status"></div>
+      </div>
+
+      <!-- Batch Upload -->
+      <div class="drawer-subsection">
+        <div class="batch-upload-divider">
+          <span>或 批量上传</span>
+        </div>
+        <form id="batch-upload-form" enctype="multipart/form-data" onsubmit="return false;">
+          <div class="drawer-drop-zone drop-zone" id="batch-drop-zone">
+            <span class="drop-zone-icon">📦</span>
+            <p>拖拽多张图片到此处，或点击 <span class="link">选择文件</span></p>
+            <p class="hint" style="font-size:0.7rem;color:var(--text-muted);margin-top:0.2rem;">支持一次选择多张图片（最多 50 张）</p>
+            <input type="file" id="batch-file-input" name="files" accept="image/*" multiple hidden>
+          </div>
+          <div id="batch-file-list" class="batch-file-list" hidden></div>
+          <div class="upload-actions" style="margin-top:0.5rem;">
+            <button type="submit" class="btn btn-primary btn-sm" id="batch-upload-btn" disabled>
+              📦 批量上传
+            </button>
+          </div>
+        </form>
+        <div class="status" id="batch-upload-status"></div>
+      </div>
+
+      <!-- Gallery -->
+      <div class="drawer-subsection" id="drawer-gallery-section">
+        <div class="gallery-header-row">
+          <h3>🖼️ 图片库</h3>
+          <div class="gallery-controls">
+            <span class="gallery-count" id="gallery-count">— 张图片</span>
+            <button class="btn btn-secondary btn-sm" id="gallery-refresh-btn" title="刷新">
+              🔄 刷新
+            </button>
+          </div>
+        </div>
+        <p class="drawer-subsection-desc">浏览所有已索引图片。悬停显示删除按钮（Demo 模式）。</p>
+        <div class="gallery-grid" id="gallery-grid">
+          <div class="gallery-loading">
+            <span class="loading-spinner"></span>
+            <p>加载中...</p>
+          </div>
+        </div>
+        <div class="gallery-pagination" id="gallery-pagination" hidden></div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     SCRIPTS
+     ═══════════════════════════════════════════════════════════════════ -->
+<script>
+// ── Hero canvas: floating particle field with connection lines ──
+(function() {
+  const c = document.getElementById('hero-canvas');
+  const ctx = c.getContext('2d');
+  let W, H, particles;
+  const PARTICLE_COUNT = 100;
+
+  function resize() {
+    const r = c.parentElement.getBoundingClientRect();
+    W = c.width = r.width;
+    H = c.height = r.height;
+  }
+
+  class Particle {
+    constructor() { this.reset(); this.y = Math.random() * H; }
+    reset() {
+      this.x = Math.random() * W;
+      this.y = -20;
+      this.size = Math.random() * 2.2 + 0.6;
+      this.speedY = Math.random() * 0.6 + 0.2;
+      this.speedX = (Math.random() - 0.5) * 0.4;
+      this.opacity = Math.random() * 0.5 + 0.12;
+      this.hue = ['#8B5CF6','#EC4899','#06B6D4','#10B981'][Math.floor(Math.random()*4)];
+    }
+    update() {
+      this.y += this.speedY;
+      this.x += this.speedX + Math.sin(this.y * 0.008) * 0.35;
+      if (this.y > H + 20) this.reset();
+      if (this.x < -20) this.x = W + 20;
+      if (this.x > W + 20) this.x = -20;
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI*2);
+      ctx.fillStyle = this.hue;
+      ctx.globalAlpha = this.opacity;
+      ctx.fill();
+    }
+  }
+
+  function init() { resize(); particles = Array.from({length: PARTICLE_COUNT}, () => new Particle()); }
+  function loop() {
+    ctx.clearRect(0, 0, W, H);
+    particles.forEach(p => { p.update(); p.draw(); });
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 90) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = '#8B5CF6';
+          ctx.globalAlpha = 0.05 * (1 - dist / 90);
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(loop);
+  }
+  window.addEventListener('resize', resize);
+  init(); loop();
+})();
+
+// ═══════════════════════════════════════════════════════════════════
+// Demo Data — Mock search results by category
+// ═══════════════════════════════════════════════════════════════════
+const DEMO_DATA = {
+  cat: {
+    queryImg: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=600&h=400&fit=crop',
+    detections: [
+      { label: '猫', confidence: 0.98, bbox: [80, 30, 520, 370] },
+      { label: '沙发', confidence: 0.72, bbox: [0, 180, 600, 400] },
+    ],
+    mlResults: [
+      { image_id: 42, filename: '猫咪_睡觉.jpg', similarity: 0.92, detected_objects: [{label:'猫'}] },
+      { image_id: 17, filename: '橘猫_沙发.jpg', similarity: 0.85, detected_objects: [{label:'猫'},{label:'沙发'}] },
+      { image_id: 103, filename: '小猫_玩耍.jpg', similarity: 0.78, detected_objects: [{label:'猫'}] },
+      { image_id: 58, filename: '窗台_猫咪.jpg', similarity: 0.71, detected_objects: [{label:'猫'}] },
+      { image_id: 91, filename: '波斯猫.jpg', similarity: 0.64, detected_objects: [{label:'猫'},{label:'椅子'}] },
+    ],
+    dlResults: [
+      { image_id: 17, filename: '橘猫_沙发.jpg', similarity: 0.95, detected_objects: [{label:'猫'},{label:'沙发'}] },
+      { image_id: 42, filename: '猫咪_睡觉.jpg', similarity: 0.89, detected_objects: [{label:'猫'}] },
+      { image_id: 103, filename: '小猫_玩耍.jpg', similarity: 0.83, detected_objects: [{label:'猫'}] },
+      { image_id: 201, filename: '老虎_动物园.jpg', similarity: 0.76, detected_objects: [{label:'老虎'}] },
+      { image_id: 58, filename: '窗台_猫咪.jpg', similarity: 0.70, detected_objects: [{label:'猫'}] },
+    ],
+    fusionResults: [
+      { image_id: 42, filename: '猫咪_睡觉.jpg', similarity: 0.91, detected_objects: [{label:'猫'}] },
+      { image_id: 17, filename: '橘猫_沙发.jpg', similarity: 0.88, detected_objects: [{label:'猫'},{label:'沙发'}] },
+      { image_id: 103, filename: '小猫_玩耍.jpg', similarity: 0.80, detected_objects: [{label:'猫'}] },
+      { image_id: 58, filename: '窗台_猫咪.jpg', similarity: 0.72, detected_objects: [{label:'猫'}] },
+      { image_id: 201, filename: '老虎_动物园.jpg', similarity: 0.67, detected_objects: [{label:'老虎'}] },
+    ],
+  },
+  dog: {
+    queryImg: 'https://images.unsplash.com/photo-1552053831-71594a27632d?w=600&h=400&fit=crop',
+    detections: [
+      { label: '狗', confidence: 0.97, bbox: [100, 50, 500, 360] },
+      { label: '飞盘', confidence: 0.65, bbox: [460, 200, 580, 280] },
+    ],
+    mlResults: [
+      { image_id: 55, filename: '金毛犬.jpg', similarity: 0.94, detected_objects: [{label:'狗'}] },
+      { image_id: 23, filename: '狗狗公园.jpg', similarity: 0.81, detected_objects: [{label:'狗'},{label:'人'}] },
+      { image_id: 78, filename: '草地_小狗.jpg', similarity: 0.76, detected_objects: [{label:'狗'}] },
+      { image_id: 112, filename: '拉布拉多_游泳.jpg', similarity: 0.69, detected_objects: [{label:'狗'}] },
+      { image_id: 34, filename: '海边_狗狗.jpg', similarity: 0.63, detected_objects: [{label:'狗'},{label:'人'}] },
+    ],
+    dlResults: [
+      { image_id: 55, filename: '金毛犬.jpg', similarity: 0.96, detected_objects: [{label:'狗'}] },
+      { image_id: 23, filename: '狗狗公园.jpg', similarity: 0.88, detected_objects: [{label:'狗'},{label:'人'}] },
+      { image_id: 156, filename: '狼_森林.jpg', similarity: 0.74, detected_objects: [{label:'狼'}] },
+      { image_id: 78, filename: '草地_小狗.jpg', similarity: 0.71, detected_objects: [{label:'狗'}] },
+      { image_id: 112, filename: '拉布拉多_游泳.jpg', similarity: 0.68, detected_objects: [{label:'狗'}] },
+    ],
+    fusionResults: [
+      { image_id: 55, filename: '金毛犬.jpg', similarity: 0.93, detected_objects: [{label:'狗'}] },
+      { image_id: 23, filename: '狗狗公园.jpg', similarity: 0.85, detected_objects: [{label:'狗'},{label:'人'}] },
+      { image_id: 78, filename: '草地_小狗.jpg', similarity: 0.75, detected_objects: [{label:'狗'}] },
+      { image_id: 156, filename: '狼_森林.jpg', similarity: 0.70, detected_objects: [{label:'狼'}] },
+      { image_id: 112, filename: '拉布拉多_游泳.jpg', similarity: 0.66, detected_objects: [{label:'狗'}] },
+    ],
+  },
+  car: {
+    queryImg: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=600&h=400&fit=crop',
+    detections: [
+      { label: '汽车', confidence: 0.99, bbox: [60, 120, 540, 340] },
+      { label: '轮子', confidence: 0.88, bbox: [140, 310, 220, 390] },
+      { label: '轮子', confidence: 0.87, bbox: [400, 310, 480, 390] },
+    ],
+    mlResults: [
+      { image_id: 8, filename: '红色跑车.jpg', similarity: 0.91, detected_objects: [{label:'汽车'}] },
+      { image_id: 67, filename: '轿车_路边.jpg', similarity: 0.83, detected_objects: [{label:'汽车'}] },
+      { image_id: 29, filename: '老爷车.jpg', similarity: 0.75, detected_objects: [{label:'汽车'},{label:'人'}] },
+      { image_id: 144, filename: '红色货车.jpg', similarity: 0.68, detected_objects: [{label:'卡车'}] },
+      { image_id: 88, filename: '展厅_汽车.jpg', similarity: 0.62, detected_objects: [{label:'汽车'},{label:'人'}] },
+    ],
+    dlResults: [
+      { image_id: 8, filename: '红色跑车.jpg', similarity: 0.94, detected_objects: [{label:'汽车'}] },
+      { image_id: 67, filename: '轿车_路边.jpg', similarity: 0.87, detected_objects: [{label:'汽车'}] },
+      { image_id: 29, filename: '老爷车.jpg', similarity: 0.79, detected_objects: [{label:'汽车'},{label:'人'}] },
+      { image_id: 190, filename: '摩托车_赛道.jpg', similarity: 0.70, detected_objects: [{label:'摩托车'}] },
+      { image_id: 88, filename: '展厅_汽车.jpg', similarity: 0.66, detected_objects: [{label:'汽车'},{label:'人'}] },
+    ],
+    fusionResults: [
+      { image_id: 8, filename: '红色跑车.jpg', similarity: 0.92, detected_objects: [{label:'汽车'}] },
+      { image_id: 67, filename: '轿车_路边.jpg', similarity: 0.85, detected_objects: [{label:'汽车'}] },
+      { image_id: 29, filename: '老爷车.jpg', similarity: 0.77, detected_objects: [{label:'汽车'},{label:'人'}] },
+      { image_id: 144, filename: '红色货车.jpg', similarity: 0.69, detected_objects: [{label:'卡车'}] },
+      { image_id: 190, filename: '摩托车_赛道.jpg', similarity: 0.64, detected_objects: [{label:'摩托车'}] },
+    ],
+  },
+  landscape: {
+    queryImg: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600&h=400&fit=crop',
+    detections: [
+      { label: '山', confidence: 0.82, bbox: [0, 60, 600, 280] },
+      { label: '树', confidence: 0.71, bbox: [20, 200, 180, 380] },
+    ],
+    mlResults: [
+      { image_id: 12, filename: '山间日落.jpg', similarity: 0.93, detected_objects: [{label:'山'}] },
+      { image_id: 45, filename: '高山湖泊.jpg', similarity: 0.84, detected_objects: [{label:'山'},{label:'湖'}] },
+      { image_id: 73, filename: '森林小径.jpg', similarity: 0.77, detected_objects: [{label:'树'}] },
+      { image_id: 101, filename: '山谷风光.jpg', similarity: 0.70, detected_objects: [{label:'山'}] },
+      { image_id: 38, filename: '徒步山路.jpg', similarity: 0.65, detected_objects: [{label:'树'},{label:'人'}] },
+    ],
+    dlResults: [
+      { image_id: 12, filename: '山间日落.jpg', similarity: 0.95, detected_objects: [{label:'山'}] },
+      { image_id: 45, filename: '高山湖泊.jpg', similarity: 0.88, detected_objects: [{label:'山'},{label:'湖'}] },
+      { image_id: 73, filename: '森林小径.jpg', similarity: 0.80, detected_objects: [{label:'树'}] },
+      { image_id: 167, filename: '沙漠沙丘.jpg', similarity: 0.72, detected_objects: [{label:'沙漠'}] },
+      { image_id: 101, filename: '山谷风光.jpg', similarity: 0.68, detected_objects: [{label:'山'}] },
+    ],
+    fusionResults: [
+      { image_id: 12, filename: '山间日落.jpg', similarity: 0.94, detected_objects: [{label:'山'}] },
+      { image_id: 45, filename: '高山湖泊.jpg', similarity: 0.86, detected_objects: [{label:'山'},{label:'湖'}] },
+      { image_id: 73, filename: '森林小径.jpg', similarity: 0.79, detected_objects: [{label:'树'}] },
+      { image_id: 101, filename: '山谷风光.jpg', similarity: 0.71, detected_objects: [{label:'山'}] },
+      { image_id: 167, filename: '沙漠沙丘.jpg', similarity: 0.66, detected_objects: [{label:'沙漠'}] },
+    ],
+  },
+};
+
+let currentDemo = 'cat';
+
+// ═══════════════════════════════════════════════════════════════════
+// Demo Image Selector
+// ═══════════════════════════════════════════════════════════════════
+document.querySelectorAll('.demo-img-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.demo-img-chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    currentDemo = chip.dataset.demo;
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════
+// Drop Zone handlers (search)
+// ═══════════════════════════════════════════════════════════════════
+function setupDropZone(dropZone, fileInput, btn) {
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    if (e.dataTransfer.files.length) {
+      fileInput.files = e.dataTransfer.files;
+      if (btn) btn.disabled = false;
+      dropZone.querySelector('p').innerHTML = `已选择: <strong>${e.dataTransfer.files[0].name}</strong>`;
+    }
+  });
+  dropZone.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => {
+    if (btn) btn.disabled = !fileInput.files.length;
+    if (fileInput.files.length) {
+      dropZone.querySelector('p').innerHTML = `已选择: <strong>${fileInput.files[0].name}</strong>`;
+    }
+  });
+}
+setupDropZone(document.getElementById('query-drop-zone'), document.getElementById('search-input'), document.getElementById('search-btn'));
+setupDropZone(document.getElementById('re-drop-zone'), document.getElementById('re-search-input'), document.getElementById('re-search-btn'));
+
+// ═══════════════════════════════════════════════════════════════════
+// Helpers
+// ═══════════════════════════════════════════════════════════════════
+function escapeHTML(str) {
+  const div = document.createElement('div');
+  div.appendChild(document.createTextNode(str));
+  return div.innerHTML;
+}
+
+const BBOX_COLORS = ['#8B5CF6','#06B6D4','#10B981','#F59E0B','#EC4899','#6366F1','#14B8A6','#F97316'];
+
+// ═══════════════════════════════════════════════════════════════════
+// Build result card (matches real app exactly)
+// ═══════════════════════════════════════════════════════════════════
+function buildResultCard(r, idx) {
+  const imgUrl = `https://images.unsplash.com/photo-${1500000000 + r.image_id * 137}?w=400&h=300&fit=crop`;
+  const pct = (r.similarity * 100).toFixed(1);
+  let scoreClass = 'score-high';
+  if (r.similarity < 0.6) scoreClass = 'score-mid';
+  if (r.similarity < 0.3) scoreClass = 'score-low';
+
+  const detectedObjects = r.detected_objects || [];
+  let objectsHTML = detectedObjects.length > 0
+    ? detectedObjects.map(d => `<span class="obj-tag">${escapeHTML(d.label || d)}</span>`).join('')
+    : `<span class="obj-tag empty">无检测对象</span>`;
+
+  return `
+    <div class="rank-badge">#${idx + 1}</div>
+    <div class="card-img-wrap">
+      <img src="${imgUrl}" alt="${escapeHTML(r.filename)}" loading="lazy"
+           onerror="this.style.background='#131326'; this.alt='Demo 图片';">
+      <div class="card-img-overlay"></div>
+    </div>
+    <div class="info">
+      <div class="score ${scoreClass}">
+        ${pct}%
+        <span class="score-bar"><span class="score-bar-fill" style="width:${(r.similarity*100).toFixed(0)}%"></span></span>
+      </div>
+      <div class="result-filename" title="${escapeHTML(r.filename)}">${escapeHTML(r.filename)}</div>
+      <div class="image-id"><code>#${r.image_id}</code></div>
+      <div class="objects">${objectsHTML}</div>
+    </div>
+  `;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// YOLO Detection Preview
+// ═══════════════════════════════════════════════════════════════════
+function renderQueryDetectionPreview(imgUrl, detections) {
+  const preview = document.getElementById('query-detection-preview');
+  const queryImage = document.getElementById('query-image');
+  const queryCanvas = document.getElementById('query-canvas');
+  if (!preview || !queryImage || !queryCanvas) return;
+
+  queryImage.src = imgUrl;
+  preview.style.display = '';
+
+  queryImage.onload = () => {
+    const natW = queryImage.naturalWidth;
+    const natH = queryImage.naturalHeight;
+    queryCanvas.width = natW;
+    queryCanvas.height = natH;
+    const ctx = queryCanvas.getContext('2d');
+    ctx.clearRect(0, 0, natW, natH);
+
+    if (!detections || detections.length === 0) {
+      ctx.fillStyle = 'rgba(10,10,20,0.55)';
+      ctx.fillRect(0, natH - 44, natW, 44);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '14px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('查询图片中未检测到目标', natW / 2, natH - 16);
+    } else {
+      detections.forEach((det, i) => {
+        const color = BBOX_COLORS[i % BBOX_COLORS.length];
+        const [xmin, ymin, xmax, ymax] = det.bbox;
+        const w = xmax - xmin, h = ymax - ymin;
+        ctx.fillStyle = color + '1a';
+        ctx.fillRect(xmin, ymin, w, h);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = Math.max(2.5, natW * 0.004);
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 8;
+        ctx.strokeRect(xmin, ymin, w, h);
+        ctx.shadowBlur = 0;
+
+        const label = `${det.label} ${(det.confidence * 100).toFixed(0)}%`;
+        const fontSize = Math.max(13, natW * 0.022);
+        ctx.font = `bold ${fontSize}px Inter, sans-serif`;
+        const metrics = ctx.measureText(label);
+        const textW = metrics.width, textH = fontSize * 1.4;
+        const labelY = ymin - textH - 6 > 0 ? ymin - textH - 6 : ymin + 3;
+        ctx.fillStyle = color;
+        ctx.fillRect(xmin - 2, labelY - 2, textW + 10, textH + 6);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(label, xmin + 3, labelY + textH - 3);
+      });
+    }
+    renderDetectionInfoText(detections);
+  };
+}
+
+function renderDetectionInfoText(detections) {
+  const info = document.getElementById('query-detection-info');
+  if (!info) return;
+  if (!detections || detections.length === 0) {
+    info.innerHTML = `<p class="detection-summary">未检测到任何目标</p><p style="color:var(--text-muted);font-size:0.75rem;">YOLOv8 未在此图片中识别出已知物体。</p>`;
+    return;
+  }
+  const countByLabel = {};
+  detections.forEach(d => { countByLabel[d.label] = (countByLabel[d.label] || 0) + 1; });
+  const summary = Object.entries(countByLabel).sort((a,b) => b[1]-a[1])
+    .map(([label, count]) => `<span class="det-tag">${label}${count > 1 ? ` ×${count}` : ''}</span>`).join('');
+
+  const topDets = detections.sort((a,b) => b.confidence - a.confidence).slice(0, 5)
+    .map((d, i) => `
+      <div class="det-row">
+        <span class="det-swatch" style="background:${BBOX_COLORS[i % BBOX_COLORS.length]};color:${BBOX_COLORS[i % BBOX_COLORS.length]}"></span>
+        <span class="det-label">${d.label}</span>
+        <span class="det-conf">${(d.confidence * 100).toFixed(1)}%</span>
+        <span class="det-bbox">[${d.bbox.map(v => Math.round(v)).join(', ')}]</span>
+      </div>`).join('');
+
+  info.innerHTML = `
+    <p class="detection-summary">检测到 <strong>${detections.length}</strong> 个目标: ${summary}</p>
+    <div class="det-detail-list">${topDets}</div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Render results
+// ═══════════════════════════════════════════════════════════════════
+function renderSingleResults(results) {
+  const grid = document.getElementById('results-grid');
+  document.getElementById('compare-panels').hidden = true;
+  document.getElementById('fusion-results-row').hidden = true;
+  document.getElementById('analysis-section').hidden = true;
+  grid.style.display = '';
+  grid.innerHTML = '';
+  if (!results.length) {
+    grid.innerHTML = `<div class="empty-results"><span class="empty-icon">🔍</span><p>未找到相似图片</p></div>`;
+    return;
+  }
+  results.forEach((r, i) => {
+    const card = document.createElement('div');
+    card.className = 'result-card';
+    card.innerHTML = buildResultCard(r, i);
+    grid.appendChild(card);
+  });
+}
+
+function renderFusionResults(results) {
+  const row = document.getElementById('fusion-results-row');
+  const scroll = document.getElementById('fusion-results-scroll');
+  if (!row || !scroll) return;
+  if (!results || results.length === 0) { row.hidden = true; return; }
+  row.hidden = false;
+  scroll.innerHTML = '';
+  results.forEach((r, i) => {
+    const card = document.createElement('div');
+    card.className = 'result-card';
+    card.innerHTML = buildResultCard(r, i);
+    scroll.appendChild(card);
+  });
+}
+
+function renderCompareResults(mlResults, dlResults) {
+  const panels = document.getElementById('compare-panels');
+  if (!panels) return;
+  panels.hidden = false;
+  [document.getElementById('ml-results-grid'), document.getElementById('dl-results-grid')].forEach((container, i) => {
+    container.innerHTML = '';
+    const results = i === 0 ? mlResults : dlResults;
+    if (!results || results.length === 0) {
+      container.innerHTML = `<div class="empty-results" style="padding:2rem 1rem;"><span class="empty-icon" style="font-size:2rem;">📭</span><p style="font-size:0.85rem;">无结果</p></div>`;
+      return;
+    }
+    results.forEach((r, idx) => {
+      const card = document.createElement('div');
+      card.className = 'result-card';
+      card.innerHTML = buildResultCard(r, idx);
+      container.appendChild(card);
+    });
+  });
+}
+
+function renderAnalysis(mlResults, dlResults) {
+  const section = document.getElementById('analysis-section');
+  if (!section) return;
+  section.hidden = false;
+
+  const mlTop = mlResults.length > 0 ? mlResults[0].similarity : 0;
+  const dlTop = dlResults.length > 0 ? dlResults[0].similarity : 0;
+  const mlIds = new Set(mlResults.slice(0, 5).map(r => r.image_id));
+  const dlIds = new Set(dlResults.slice(0, 5).map(r => r.image_id));
+  const overlapIds = [...mlIds].filter(id => dlIds.has(id));
+  const overlapCount = overlapIds.length;
+
+  let winnerText, winnerClass;
+  if (mlTop > dlTop + 0.05) { winnerText = '🎨 传统 ML'; winnerClass = 'winner-ml'; }
+  else if (dlTop > mlTop + 0.05) { winnerText = '🧠 深度学习'; winnerClass = 'winner-dl'; }
+  else { winnerText = '🤝 平分秋色'; winnerClass = 'winner-tie'; }
+
+  document.getElementById('analysis-stats').innerHTML = `
+    <div class="analysis-stat-card"><div class="stat-value winner-ml">${mlTop.toFixed(4)}</div><div class="stat-label">🎨 ML 最高相似度</div></div>
+    <div class="analysis-stat-card"><div class="stat-value winner-dl">${dlTop.toFixed(4)}</div><div class="stat-label">🧠 DL 最高相似度</div></div>
+    <div class="analysis-stat-card"><div class="stat-value">${overlapCount}/5</div><div class="stat-label">🔄 Top-5 重叠数</div><div class="stat-delta">共识 ${(overlapCount/5*100).toFixed(0)}%</div></div>
+    <div class="analysis-stat-card"><div class="stat-value ${winnerClass}">${winnerText}</div><div class="stat-label">🏆 最高匹配优胜方</div></div>`;
+
+  let insightHTML;
+  if (mlTop > dlTop + 0.05) {
+    insightHTML = `<h3>🎨 传统 ML 在此图片上表现更好</h3><p>查询图片具有<strong>鲜明的颜色分布</strong>和/或<strong>强烈的纹理特征</strong>。</p><p><strong>HSV+HOG 优势场景：</strong></p><ul><li>主导性鲜明色彩（纯色物体、品牌 Logo）</li><li>强烈几何或纹理图案（建筑、织物、风景）</li><li>相似色调图片（背景一致的产品照）</li></ul>`;
+  } else if (dlTop > mlTop + 0.05) {
+    insightHTML = `<h3>🧠 深度学习在此图片上表现更好</h3><p>查询图片包含<strong>可识别的物体或场景</strong>，ResNet-50 在语义层面捕获了这些信息。</p><p><strong>ResNet-50 优势场景：</strong></p><ul><li>常见物体（人物、动物、车辆、家具）</li><li>场景类别比具体颜色更重要</li><li>基于<strong>内容与场景</strong>的匹配需求</li><li>光照或色调变化较大的查询图片</li></ul>`;
+  } else {
+    insightHTML = `<h3>🤝 两种方法在此图片上表现相当</h3><p>查询图片同时具备<strong>鲜明的视觉特征</strong>和<strong>清晰的语义内容</strong>。</p><ul><li>光线良好、正面拍摄的物体照片</li><li>颜色与内容天然相关的场景（森林=绿色、海洋=蓝色）</li><li>对比度高、主体清晰的高质量图片</li></ul>`;
+  }
+  document.getElementById('analysis-insight').innerHTML = insightHTML;
+
+  let overlapHTML;
+  if (overlapCount >= 3) {
+    overlapHTML = `<p><span class="overlap-high">🤝 高度共识：</span>两种方法在 Top-5 结果中有 <strong>${overlapCount}</strong> 个一致。这些图片与查询图片在视觉外观<strong>和</strong>语义内容上都高度相似。</p>`;
+  } else if (overlapCount >= 1) {
+    overlapHTML = `<p><span class="overlap-partial">🤔 部分共识：</span>Top-5 中仅有 <strong>${overlapCount}</strong> 个重叠。两种方法各自捕捉到了图片相似性的不同维度。</p>`;
+  } else {
+    overlapHTML = `<p><span class="overlap-none">🔀 零重叠：</span>两种方法返回了<strong>完全不同</strong>的结果。查询图片的颜色/纹理特征指向一组邻近图片，而语义内容指向了另一组。这种差异是<strong>意料之中且有价值的</strong>。</p>`;
+  }
+  document.getElementById('analysis-overlap').innerHTML = overlapHTML;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Main Search Handler (Demo Mode)
+// ═══════════════════════════════════════════════════════════════════
+function performDemoSearch() {
+  const searchBtn = document.getElementById('search-btn');
+  const statusEl = document.getElementById('search-status');
+
+  const heroMethod = document.getElementById('search-method')?.value;
+  const reMethod = document.getElementById('re-search-method')?.value;
+  const method = reMethod || heroMethod || 'both';
+  const topK = parseInt((document.getElementById('re-search-topk')?.value || document.getElementById('search-topk')?.value || '5'));
+
+  const data = DEMO_DATA[currentDemo];
+  if (!data) return;
+
+  if (searchBtn) { searchBtn.disabled = true; searchBtn.textContent = '⏳ 搜索中...'; }
+  if (statusEl) statusEl.textContent = '';
+
+  setTimeout(() => {
+    const container = document.getElementById('results-container');
+    container.classList.add('visible');
+    container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    document.getElementById('results-section').hidden = false;
+
+    renderQueryDetectionPreview(data.queryImg, data.detections);
+
+    if (method === 'both') {
+      renderFusionResults(data.fusionResults.slice(0, topK));
+      renderCompareResults(data.mlResults.slice(0, topK), data.dlResults.slice(0, topK));
+      renderAnalysis(data.mlResults.slice(0, topK), data.dlResults.slice(0, topK));
+      document.getElementById('results-grid').style.display = 'none';
+
+      const detCount = data.detections.length;
+      const detStr = detCount > 0 ? ` | 查询图片检测到 <strong>${detCount}</strong> 个目标` : '';
+      if (statusEl) {
+        statusEl.innerHTML = `✅ 融合检索完成 (ML: ${data.mlResults.length} 结果, DL: ${data.dlResults.length} 结果, Fusion: ${data.fusionResults.length} 结果)${detStr}`;
+      }
+      document.getElementById('re-search-status').innerHTML = statusEl ? statusEl.innerHTML : '';
+    } else {
+      const results = method === 'ml' ? data.mlResults.slice(0, topK) : data.dlResults.slice(0, topK);
+      renderSingleResults(results);
+
+      const detCount = data.detections.length;
+      const detStr = detCount > 0 ? ` | 查询图片检测到 <strong>${detCount}</strong> 个目标` : '';
+      const methodLabel = method === 'ml' ? '传统特征 (HSV+HOG)' : '深度特征 (ResNet-50)';
+      if (statusEl) {
+        statusEl.innerHTML = `✅ 找到 <strong>${results.length}</strong> 张相似图片 (方法: ${methodLabel})${detStr}`;
+      }
+      document.getElementById('re-search-status').innerHTML = statusEl ? statusEl.innerHTML : '';
+    }
+
+    if (searchBtn) { searchBtn.disabled = false; searchBtn.textContent = '🔍 开始检索'; }
+  }, 600);
+}
+
+function resetToHero() {
+  document.getElementById('results-container').classList.remove('visible');
+  document.getElementById('hero-section').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// Mock Gallery Data — 36 demo images for storage gallery
+// ═══════════════════════════════════════════════════════════════════
+const MOCK_GALLERY = Array.from({ length: 36 }, (_, i) => {
+  const categories = [
+    { label: '猫', filenames: ['橘猫_沙发.jpg','小猫_玩耍.jpg','窗台_猫咪.jpg','波斯猫.jpg','黑猫_夜景.jpg','虎斑猫.jpg'] },
+    { label: '狗', filenames: ['金毛犬.jpg','狗狗公园.jpg','草地_小狗.jpg','拉布拉多_游泳.jpg','海边_狗狗.jpg','哈士奇.jpg'] },
+    { label: '汽车', filenames: ['红色跑车.jpg','轿车_路边.jpg','老爷车.jpg','红色货车.jpg','展厅_汽车.jpg','蓝色SUV.jpg'] },
+    { label: '风景', filenames: ['山间日落.jpg','高山湖泊.jpg','森林小径.jpg','山谷风光.jpg','徒步山路.jpg','海滩日落.jpg'] },
+    { label: '食物', filenames: ['水果拼盘.jpg','意大利面.jpg','寿司拼盘.jpg','巧克力蛋糕.jpg','沙拉碗.jpg'] },
+    { label: '建筑', filenames: ['玻璃大厦.jpg','古典教堂.jpg','现代别墅.jpg','城市夜景.jpg','桥梁日落.jpg','图书馆.jpg','街头涂鸦.jpg'] },
+  ];
+  const cat = categories[i % categories.length];
+  const fnIdx = Math.floor(i / categories.length) % cat.filenames.length;
+  const filename = cat.filenames[fnIdx] || `图片_${i + 1}.jpg`;
+  const hasML = i % 3 !== 2;
+  const hasDL = i % 4 !== 3;
+  const detCount = (i * 7 + 3) % 5;
+  const objects = [];
+  if (detCount > 0) objects.push(cat.label);
+  if (detCount > 2) objects.push('背景');
+
+  return {
+    id: i + 1,
+    filename: filename,
+    has_ml: hasML,
+    has_dl: hasDL,
+    detected_objects: objects,
+    file_size: 1024 * (100 + (i * 173) % 900),
+  };
+});
+
+const GALLERY_PAGE_SIZE = 12;
+let galleryPage = 0;
+let isDrawerOpen = false;
+let galleryLoaded = false;
+
+// ═══════════════════════════════════════════════════════════════════
+// Drawer Logic
+// ═══════════════════════════════════════════════════════════════════
+function openDrawer() {
+  if (isDrawerOpen) return;
+  isDrawerOpen = true;
+  document.getElementById('storage-drawer').classList.add('open');
+  document.body.style.overflow = 'hidden';
+
+  if (!galleryLoaded) {
+    loadGallery(0);
+    galleryLoaded = true;
+  }
+}
+
+function closeDrawer() {
+  if (!isDrawerOpen) return;
+  isDrawerOpen = false;
+  document.getElementById('storage-drawer').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+document.getElementById('drawer-toggle').addEventListener('click', openDrawer);
+document.getElementById('drawer-backdrop').addEventListener('click', closeDrawer);
+document.getElementById('drawer-close').addEventListener('click', closeDrawer);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && isDrawerOpen) closeDrawer();
+});
+
+// Update toggle badge
+function updateDrawerBadge() {
+  const toggle = document.getElementById('drawer-toggle');
+  toggle.setAttribute('data-count', MOCK_GALLERY.length);
+}
+updateDrawerBadge();
+
+// ═══════════════════════════════════════════════════════════════════
+// Storage Drop Zone handlers
+// ═══════════════════════════════════════════════════════════════════
+setupDropZone(document.getElementById('drop-zone'), document.getElementById('file-input'), document.getElementById('upload-btn'));
+setupDropZone(document.getElementById('batch-drop-zone'), document.getElementById('batch-file-input'), document.getElementById('batch-upload-btn'));
+
+// Batch file list display
+document.getElementById('batch-file-input').addEventListener('change', function() {
+  const list = document.getElementById('batch-file-list');
+  if (this.files.length > 0) {
+    list.hidden = false;
+    const names = Array.from(this.files).map(f => f.name).join('、');
+    list.textContent = `已选择 ${this.files.length} 个文件: ${names}`;
+    document.getElementById('batch-upload-btn').disabled = false;
+  } else {
+    list.hidden = true;
+    document.getElementById('batch-upload-btn').disabled = true;
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════
+// Demo Upload Handlers (simulate upload with toast message)
+// ═══════════════════════════════════════════════════════════════════
+document.getElementById('upload-form').addEventListener('submit', function(e) {
+  e.preventDefault();
+  const btn = document.getElementById('upload-btn');
+  const status = document.getElementById('upload-status');
+  const fileInput = document.getElementById('file-input');
+
+  if (!fileInput.files.length) return;
+
+  btn.disabled = true;
+  btn.textContent = '⏳ 上传中...';
+  status.innerHTML = '';
+
+  setTimeout(() => {
+    status.innerHTML = `✅ Demo 模式：已模拟上传 <strong>${fileInput.files[0].name}</strong> — 特征提取完成，索引已建立。`;
+    btn.disabled = false;
+    btn.textContent = '⚡ 上传并索引';
+    fileInput.value = '';
+    document.getElementById('drop-zone').querySelector('p').innerHTML = '拖拽图片到此处，或点击 <span class="link">浏览文件</span>';
+    // Refresh gallery
+    loadGallery(0);
+  }, 800);
+});
+
+document.getElementById('batch-upload-form').addEventListener('submit', function(e) {
+  e.preventDefault();
+  const btn = document.getElementById('batch-upload-btn');
+  const status = document.getElementById('batch-upload-status');
+  const fileInput = document.getElementById('batch-file-input');
+
+  if (!fileInput.files.length) return;
+
+  btn.disabled = true;
+  btn.textContent = '⏳ 批量上传中...';
+  status.innerHTML = '';
+
+  setTimeout(() => {
+    status.innerHTML = `✅ Demo 模式：已模拟批量上传 <strong>${fileInput.files.length}</strong> 张图片 — 全部索引完成。`;
+    btn.disabled = false;
+    btn.textContent = '📦 批量上传';
+    fileInput.value = '';
+    document.getElementById('batch-file-list').hidden = true;
+    document.getElementById('batch-drop-zone').querySelector('p').innerHTML = '拖拽多张图片到此处，或点击 <span class="link">选择文件</span>';
+    loadGallery(0);
+  }, 1200);
+});
+
+// ═══════════════════════════════════════════════════════════════════
+// Gallery (in drawer)
+// ═══════════════════════════════════════════════════════════════════
+function loadGallery(page = 0) {
+  galleryPage = page;
+  const grid = document.getElementById('gallery-grid');
+  const pagination = document.getElementById('gallery-pagination');
+  const countEl = document.getElementById('gallery-count');
+
+  // Loading state
+  grid.innerHTML = `<div class="gallery-loading"><span class="loading-spinner"></span><p>加载中...</p></div>`;
+  pagination.hidden = true;
+
+  setTimeout(() => {
+    const start = page * GALLERY_PAGE_SIZE;
+    const items = MOCK_GALLERY.slice(start, start + GALLERY_PAGE_SIZE);
+    const totalPages = Math.ceil(MOCK_GALLERY.length / GALLERY_PAGE_SIZE);
+    const hasMore = page < totalPages - 1;
+
+    countEl.textContent = `${MOCK_GALLERY.length} 张图片`;
+
+    if (items.length === 0) {
+      grid.innerHTML = `<div class="gallery-loading"><p>暂无图片</p></div>`;
+      pagination.hidden = true;
+      return;
+    }
+
+    grid.innerHTML = items.map(img => {
+      const imgUrl = `https://images.unsplash.com/photo-${1500000000 + img.id * 137}?w=300&h=220&fit=crop`;
+      const sizeStr = (img.file_size / 1024).toFixed(0) + ' KB';
+      let badges = '';
+      if (img.has_ml) badges += '<span class="meta-badge has-ml">ML</span>';
+      if (img.has_dl) badges += '<span class="meta-badge has-dl">DL</span>';
+      if (img.detected_objects && img.detected_objects.length > 0) {
+        badges += `<span class="meta-badge detection">${img.detected_objects.length} 目标</span>`;
+      }
+
+      return `
+        <div class="gallery-card" data-id="${img.id}" data-filename="${escapeHTML(img.filename)}">
+          <button class="gallery-delete" title="删除" data-id="${img.id}">&times;</button>
+          <img src="${imgUrl}" alt="${escapeHTML(img.filename)}" loading="lazy"
+               onerror="this.style.background='#131326';">
+          <div class="gallery-info">
+            <div class="gallery-filename" title="${escapeHTML(img.filename)}">${escapeHTML(img.filename)}</div>
+            <div class="gallery-meta">
+              ${badges}
+              <span>${sizeStr}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // Bind delete buttons
+    grid.querySelectorAll('.gallery-delete').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = parseInt(btn.dataset.id);
+        const idx = MOCK_GALLERY.findIndex(item => item.id === id);
+        if (idx !== -1) {
+          MOCK_GALLERY.splice(idx, 1);
+          updateDrawerBadge();
+          loadGallery(galleryPage);
+        }
+      });
+    });
+
+    // Render pagination
+    pagination.hidden = totalPages <= 1;
+    pagination.innerHTML = `
+      <button ${page === 0 ? 'disabled' : ''} id="gallery-prev">◀ 上一页</button>
+      <span class="page-info">第 ${page + 1} / ${totalPages} 页</span>
+      <button ${!hasMore ? 'disabled' : ''} id="gallery-next">下一页 ▶</button>
+    `;
+
+    const prevBtn = document.getElementById('gallery-prev');
+    const nextBtn = document.getElementById('gallery-next');
+    if (prevBtn) prevBtn.addEventListener('click', () => loadGallery(page - 1));
+    if (nextBtn) nextBtn.addEventListener('click', () => loadGallery(page + 1));
+  }, 300);
+}
+
+// Gallery refresh button
+document.getElementById('gallery-refresh-btn').addEventListener('click', () => loadGallery(0));
+
+// ═══════════════════════════════════════════════════════════════════
+// Also allow opening drawer from nav button
+// ═══════════════════════════════════════════════════════════════════
+document.querySelector('.nav-storage-btn').addEventListener('click', openDrawer);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 图像搜索 — 智能视觉识别与向量检索系统</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         Fixed Navigation
+         ═══════════════════════════════════════════════════════════════ -->
+    <nav class="nav">
+        <a href="#" class="nav-logo" onclick="resetToHero(); return false;">
+            <div class="logo-icon">🔍</div>
+            AI<span>图像搜索</span>
+        </a>
+        <ul class="nav-links">
+            <li><a href="#" onclick="resetToHero(); return false;">首页</a></li>
+            <li><a href="/docs">API 文档</a></li>
+        </ul>
+        <button class="nav-storage-btn" onclick="openDrawer()" title="图片库管理">
+            📦 图片库管理
+        </button>
+    </nav>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         Hero / Landing — Search Entry Point
+         ═══════════════════════════════════════════════════════════════════ -->
+    <section class="hero" id="hero-section">
+        <div class="hero-bg"><canvas id="hero-canvas"></canvas></div>
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+            <div class="hero-badge">
+                <span class="dot"></span>
+                ResNet-50 · YOLOv8 · pgvector — v0.2.0
+            </div>
+            <h1>用<span class="gradient">视觉语义</span>搜索图片</h1>
+            <p class="hero-desc">上传任意图片，毫秒级检索视觉相似结果。双引擎 AI 融合深度学习语义与传统色彩纹理特征，提供最精准的以图搜图体验。</p>
+
+            <!-- Search Panel -->
+            <div class="search-panel">
+                <form id="search-form" enctype="multipart/form-data">
+                    <div class="drop-zone" id="query-drop-zone">
+                        <span class="drop-zone-icon">🖼️</span>
+                        <p>拖拽图片到此处，或点击 <span class="link">浏览文件</span></p>
+                        <p class="drop-zone-hint">支持 JPG / PNG / WebP / BMP 格式</p>
+                        <input type="file" id="search-input" name="file" accept="image/*" hidden>
+                    </div>
+
+                    <div class="search-controls">
+                        <select id="search-method" name="method">
+                            <option value="dl">🧠 深度特征 (ResNet-50)</option>
+                            <option value="ml">🎨 传统特征 (HSV+HOG)</option>
+                            <option value="both" selected>⚡ 融合检索 (ML + DL)</option>
+                        </select>
+                        <select id="search-topk" name="top_k">
+                            <option value="5" selected>Top 5</option>
+                            <option value="10">Top 10</option>
+                            <option value="20">Top 20</option>
+                        </select>
+                        <button type="submit" class="btn btn-primary btn-lg" id="search-btn">
+                            🔍 开始检索
+                        </button>
+                    </div>
+                </form>
+                <div class="status" id="search-status"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         Results Container (hidden until search)
+         ═══════════════════════════════════════════════════════════════════ -->
+    <div class="results-container" id="results-container">
+
+        <!-- Section A: Query Upload & Detection -->
+        <section class="query-section" id="query-section">
+            <h2><span class="section-number">01</span> 以图搜图</h2>
+            <p class="section-desc">上传查询图片，YOLOv8 自动检测目标，然后选择检索方法在数据库中搜索视觉相似的图片。</p>
+
+
+            <!-- YOLO Detection Preview -->
+            <div class="detection-preview" id="query-detection-preview" hidden>
+                <h3><span class="indicator"></span> 目标检测结果 — YOLOv8</h3>
+                <div class="detection-canvas-container" id="query-canvas-container">
+                    <img id="query-image" src="" alt="查询图片">
+                    <canvas id="query-canvas"></canvas>
+                </div>
+                <div class="detection-info" id="query-detection-info"></div>
+            </div>
+        </section>
+
+        <!-- Section B: Results -->
+        <section class="results-section" id="results-section" hidden>
+            <h2><span class="section-number">02</span> 搜索结果</h2>
+
+            <!-- Fusion results row (shown when method=both) -->
+            <div class="fusion-results-row" id="fusion-results-row" hidden>
+                <h3>⚡ 融合结果 <span class="fusion-badge">ML × DL 加权融合</span></h3>
+                <p class="section-desc">综合传统特征与深度特征，ML 权重 0.4 + DL 权重 0.6，提供最均衡的检索结果。</p>
+                <div class="fusion-results-scroll" id="fusion-results-scroll"></div>
+            </div>
+
+            <!-- Side-by-side comparison panels (shown when method=both) -->
+            <div class="compare-panels" id="compare-panels" hidden>
+                <div class="compare-panel ml-panel" id="ml-panel">
+                    <div class="compare-panel-header">
+                        <span class="compare-badge ml-badge">ML</span>
+                        <h3>传统机器学习</h3>
+                        <p class="compare-panel-desc">HSV 颜色直方图 (94维) + HOG 纹理 (1764维) = 1858维。擅长匹配<strong>视觉外观</strong>相似的图片。</p>
+                    </div>
+                    <div class="compare-results-grid" id="ml-results-grid"></div>
+                </div>
+                <div class="compare-panel dl-panel" id="dl-panel">
+                    <div class="compare-panel-header">
+                        <span class="compare-badge dl-badge">DL</span>
+                        <h3>深度学习</h3>
+                        <p class="compare-panel-desc">ResNet-50 CNN 特征 (2048维, L2归一化)。擅长匹配<strong>内容与语义</strong>相似的图片。</p>
+                    </div>
+                    <div class="compare-results-grid" id="dl-results-grid"></div>
+                </div>
+            </div>
+
+            <!-- Single-method results grid (shown when method=ml or dl) -->
+            <div class="results-grid" id="results-grid"></div>
+        </section>
+
+        <!-- Section C: Analysis & Insights -->
+        <section class="analysis-section" id="analysis-section" hidden>
+            <h2><span class="section-number">03</span> 分析：各种方法在什么场景下更胜一筹？</h2>
+
+            <div class="analysis-stats" id="analysis-stats"></div>
+            <div class="analysis-insight" id="analysis-insight"></div>
+            <div class="analysis-overlap" id="analysis-overlap"></div>
+
+            <div class="analysis-guide" id="analysis-guide">
+                <h3>💡 场景选择指南</h3>
+                <div class="guide-table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>应用场景</th>
+                                <th>推荐方法</th>
+                                <th>原因</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>查找产品变体（同一商品不同角度）</td><td>🧠 DL</td><td>ResNet 能跨越视角变化识别物体身份</td></tr>
+                            <tr><td>基于颜色的搜索（找到所有红色连衣裙）</td><td>🎨 ML</td><td>HSV 直方图直接编码颜色分布</td></tr>
+                            <tr><td>纹理匹配（织物、壁纸）</td><td>🎨 ML</td><td>HOG 显式捕捉局部梯度模式</td></tr>
+                            <tr><td>场景识别（海滩、办公室、森林）</td><td>🧠 DL</td><td>ResNet 在 1000 类 ImageNet 场景/物体上训练</td></tr>
+                            <tr><td>Logo / 图标检索</td><td>🎨 ML</td><td>Logo 通常具有鲜明的色彩和简洁的边缘</td></tr>
+                            <tr><td>人脸 / 动物 / 车辆搜索</td><td>🧠 DL</td><td>语义特征能泛化到不同姿态和光照条件</td></tr>
+                            <tr><td>艺术品 / 绘画相似度</td><td>🎨 ML</td><td>艺术风格由色彩和纹理驱动</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         Footer
+         ═══════════════════════════════════════════════════════════════════ -->
+    <footer class="page-footer">
+        <span>© 2026 AI 图像搜索系统 v0.2.0 — FastAPI + PostgreSQL + pgvector</span>
+        <div class="footer-stack">
+            <span class="tech-tag">FastAPI</span>
+            <span class="tech-tag">PostgreSQL</span>
+            <span class="tech-tag">pgvector</span>
+            <span class="tech-tag">ResNet-50</span>
+            <span class="tech-tag">YOLOv8</span>
+        </div>
+    </footer>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         Storage Management Drawer
+         ═══════════════════════════════════════════════════════════════════ -->
+    <aside class="storage-drawer" id="storage-drawer">
+        <div class="drawer-backdrop" id="drawer-backdrop"></div>
+        <div class="drawer-panel">
+            <div class="drawer-header">
+                <h2>📦 图片库管理</h2>
+                <button class="drawer-close" id="drawer-close">✕</button>
+            </div>
+            <div class="drawer-body">
+                <!-- Single Upload -->
+                <div class="drawer-subsection">
+                    <h3>⬆️ 上传图片到数据库</h3>
+                    <p class="drawer-subsection-desc">上传图片以提取特征向量并建立搜索索引。</p>
+                    <form id="upload-form" enctype="multipart/form-data">
+                        <div class="drop-zone drawer-drop-zone" id="drop-zone">
+                            <span class="drop-zone-icon">🖼️</span>
+                            <p>拖拽图片到此处，或点击 <span class="link">浏览文件</span></p>
+                            <input type="file" id="file-input" name="file" accept="image/*" hidden>
+                        </div>
+                        <div class="upload-actions">
+                            <button type="submit" class="btn btn-primary btn-sm" id="upload-btn" disabled>
+                                ⚡ 上传并索引
+                            </button>
+                        </div>
+                    </form>
+                    <div class="status" id="upload-status"></div>
+                </div>
+
+                <!-- Batch Upload -->
+                <div class="drawer-subsection">
+                    <div class="batch-upload-divider">
+                        <span>或 批量上传</span>
+                    </div>
+                    <form id="batch-upload-form" enctype="multipart/form-data">
+                        <div class="drop-zone batch-drop-zone drawer-drop-zone" id="batch-drop-zone">
+                            <span class="drop-zone-icon">📦</span>
+                            <p>拖拽多张图片到此处，或点击 <span class="link">选择文件</span></p>
+                            <p class="batch-hint">支持一次选择多张图片 (最多 50 张)</p>
+                            <input type="file" id="batch-file-input" name="files" accept="image/*" multiple hidden>
+                        </div>
+                        <div id="batch-file-list" class="batch-file-list" hidden></div>
+                        <div class="upload-actions">
+                            <button type="submit" class="btn btn-primary btn-sm" id="batch-upload-btn" disabled>
+                                📦 批量上传
+                            </button>
+                        </div>
+                    </form>
+                    <div class="status" id="batch-upload-status"></div>
+                </div>
+
+                <!-- Gallery -->
+                <div class="drawer-subsection" id="drawer-gallery-section">
+                    <div class="gallery-header">
+                        <h3>🖼️ 图片库</h3>
+                        <div class="gallery-controls">
+                            <span class="gallery-count" id="gallery-count">— 张图片</span>
+                            <button class="btn btn-secondary btn-sm" id="gallery-refresh-btn" title="刷新">
+                                🔄 刷新
+                            </button>
+                        </div>
+                    </div>
+                    <p class="drawer-subsection-desc">浏览所有已索引图片。悬停显示删除按钮。</p>
+                    <div class="gallery-grid" id="gallery-grid">
+                        <div class="gallery-loading">
+                            <span class="loading-spinner"></span>
+                            <p>加载中...</p>
+                        </div>
+                    </div>
+                    <div class="gallery-pagination" id="gallery-pagination" hidden></div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
